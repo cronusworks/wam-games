@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Wave Rider — Beat 2,000m</title>
+<style>
+  :root{
+    --bg:#07070f;
+    --panel:#10101f;
+    --panel-2:#16162a;
+    --line:#2a2a4a;
+    --ink:#f2f2ff;
+    --muted:#a7a7c9;
+    --cyan:#33d6ff;
+    --green:#3dff9e;
+    --gold:#ffc233;
+    --violet:#9d6bff;
+    --red:#ff5470;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(720px 480px at 50% -120px, rgba(51,214,255,.16), transparent 60%),
+      radial-gradient(600px 420px at 85% 110%, rgba(157,107,255,.12), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:14px 14px 22px;}
+  .hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;}
+  .stat{
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:14px;
+    padding:8px 10px 9px;text-align:center;
+  }
+  .stat .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;}
+  .stat .value{font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;}
+  .stat .value small{font-size:14px;color:var(--muted);font-weight:700;}
+  #distValue{color:#fff;text-shadow:0 0 14px rgba(51,214,255,.65);}
+  #zoneValue{color:var(--violet);text-shadow:0 0 14px rgba(157,107,255,.5);}
+  #bestValue{color:var(--gold);text-shadow:0 0 14px rgba(255,194,51,.45);}
+  .progress-row{display:flex;align-items:center;gap:10px;margin:2px 2px 10px;}
+  .progress-track{flex:1;height:10px;border-radius:999px;background:#1b1b31;border:1px solid var(--line);overflow:hidden;}
+  .progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:999px;box-shadow:0 0 12px rgba(61,255,158,.55);transition:width .2s ease;}
+  .progress-text{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .stage{
+    position:relative;border-radius:20px;border:1px solid var(--line);overflow:hidden;
+    background:#05060f;box-shadow:0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.02) inset;
+  }
+  canvas{display:block;width:100%;height:auto;aspect-ratio:450/800;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:26px 24px;background:rgba(5,6,18,.78);backdrop-filter:blur(3px);z-index:5;
+  }
+  .overlay[hidden]{display:none;}
+  .overlay h1{font-size:34px;margin:0 0 6px;letter-spacing:.02em;text-shadow:0 0 22px rgba(51,214,255,.55);}
+  .overlay h2{font-size:28px;margin:0 0 6px;text-shadow:0 0 22px rgba(61,255,158,.5);}
+  .overlay p{color:var(--muted);font-size:15px;line-height:1.5;margin:6px 0;max-width:340px;}
+  .overlay p b{color:var(--ink);}
+  .howto{
+    display:flex;gap:10px;margin:14px 0 4px;flex-wrap:wrap;justify-content:center;
+  }
+  .howto .card{
+    background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;
+    font-size:14px;font-weight:700;min-width:132px;
+  }
+  .howto .card span{display:block;font-size:22px;margin-bottom:4px;}
+  .howto .card small{display:block;color:var(--muted);font-weight:600;font-size:12px;margin-top:2px;}
+  .bigbtn{
+    margin-top:18px;background:linear-gradient(180deg,#3ee6ff,#1aa9d6);color:#03222e;border:none;
+    font-size:19px;font-weight:900;letter-spacing:.04em;padding:14px 42px;border-radius:999px;cursor:pointer;
+    box-shadow:0 8px 28px rgba(51,214,255,.45);
+  }
+  .bigbtn:active{transform:scale(.97);}
+  .ghostbtn{
+    margin-top:10px;background:transparent;color:var(--muted);border:1px solid var(--line);
+    font-size:14px;font-weight:700;padding:9px 22px;border-radius:999px;cursor:pointer;
+  }
+  .finalscore{font-size:44px;font-weight:900;color:#fff;text-shadow:0 0 20px rgba(51,214,255,.6);line-height:1.05;}
+  .finalscore small{font-size:17px;color:var(--muted);font-weight:700;}
+  .newbest{color:var(--gold);font-weight:800;font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin-top:4px;}
+  .controls{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}
+  .controls button{
+    background:var(--panel-2);color:var(--muted);border:1px solid var(--line);border-radius:10px;
+    font-size:13px;font-weight:700;padding:7px 13px;cursor:pointer;
+  }
+  .foot{margin-top:16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6;}
+  .foot a{color:var(--cyan);font-weight:700;text-decoration:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <div class="stat"><div class="label">Distance</div><div class="value" id="distValue">0<small> m</small></div></div>
+    <div class="stat"><div class="label">Zone</div><div class="value" id="zoneValue">1</div></div>
+    <div class="stat"><div class="label">Best</div><div class="value" id="bestValue">0<small> m</small></div></div>
+  </div>
+  <div class="progress-row">
+    <div class="progress-track"><div class="progress-fill" id="goalFill"></div></div>
+    <div class="progress-text" id="goalText">Goal: 2,000 m</div>
+  </div>
+
+  <div class="stage" id="game">
+    <canvas id="cv" width="450" height="800"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <h1>🌊 WAVE RIDER</h1>
+      <p>One button. One arrow. A tunnel that never stops.<br/>
+      Thread the wave, dodge the spikes, and <b>beat 2,000 m</b>.</p>
+      <div class="howto">
+        <div class="card"><span>👆 HOLD</span>to climb<small>press &amp; hold anywhere</small></div>
+        <div class="card"><span>👇 RELEASE</span>to dive<small>let go and drop</small></div>
+      </div>
+      <p style="font-size:13px;">The first stretch is a practice run — wide and safe.<br/>Then it gets faster. And narrower. Good luck.</p>
+      <button class="bigbtn" id="playBtn">▶ &nbsp;FLY</button>
+    </div>
+
+    <div class="overlay" id="endOverlay" hidden>
+      <h2 id="endTitle">💥 WRECKED</h2>
+      <div class="finalscore"><span id="finalDist">0</span><small> m</small></div>
+      <div class="newbest" id="newBest" hidden>★ New best! ★</div>
+      <p id="endLine">The tunnel wins this round.</p>
+      <button class="bigbtn" id="againBtn">↻ &nbsp;FLY AGAIN</button>
+      <button class="ghostbtn" id="keepBtn" hidden>Keep flying — endless →</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="soundBtn" type="button">🔊 Sound on</button>
+    <button id="restartBtn" type="button">↻ Restart</button>
+  </div>
+
+  <p class="foot">
+    From <a href="https://www.facebook.com/workandmoneyla" target="_blank" rel="noopener">Work &amp; Money Los Angeles</a> — real jobs &amp; money help daily<br/>
+    🎮 More free games in the <a href="https://cronusworks.github.io/wam-games/">Arcade Room</a>
+  </p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var W = 450, H = 800;
+  var cv = document.getElementById("cv");
+  var ctx = cv.getContext("2d");
+
+  var distEl = document.getElementById("distValue");
+  var zoneEl = document.getElementById("zoneValue");
+  var bestEl = document.getElementById("bestValue");
+  var goalFill = document.getElementById("goalFill");
+  var goalText = document.getElementById("goalText");
+  var startOverlay = document.getElementById("startOverlay");
+  var endOverlay = document.getElementById("endOverlay");
+  var endTitle = document.getElementById("endTitle");
+  var endLine = document.getElementById("endLine");
+  var finalDist = document.getElementById("finalDist");
+  var newBestEl = document.getElementById("newBest");
+  var keepBtn = document.getElementById("keepBtn");
+
+  var GOAL = 2000;          // metres to beat
+  var PX_PER_M = 10;        // 10 px of travel = 1 m
+  var COLW = 46;            // course column width (px)
+  var PLAYER_X = 96;
+
+  /* ---------------- audio (all synthesized) ---------------- */
+  var AC = null, soundOn = true;
+  function ac() {
+    if (!AC) {
+      try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+    }
+    if (AC && AC.state === "suspended") AC.resume();
+    return AC;
+  }
+  function tone(freq, dur, type, vol, when, slideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (when || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noiseBurst(dur, vol) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var n = Math.floor(a.sampleRate * dur);
+    var buf = a.createBuffer(1, n, a.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var src = a.createBufferSource(); src.buffer = buf;
+    var g = a.createGain(); g.gain.value = vol || 0.25;
+    var f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900;
+    src.connect(f); f.connect(g); g.connect(a.destination);
+    src.start();
+  }
+  var sndCheckpoint = function (step) { tone(520 + step * 40, 0.12, "sine", 0.10); tone(780 + step * 60, 0.16, "sine", 0.08, 0.07); };
+  var sndZone = function () { tone(440, 0.12, "triangle", 0.12); tone(554, 0.12, "triangle", 0.12, 0.09); tone(659, 0.2, "triangle", 0.12, 0.18); };
+  var sndCrash = function () { noiseBurst(0.4, 0.3); tone(160, 0.4, "sawtooth", 0.14, 0, 40); };
+  var sndWin = function () { var n = [523, 659, 784, 1047]; for (var i = 0; i < n.length; i++) tone(n[i], 0.22, "triangle", 0.13, i * 0.11); };
+
+  /* ---------------- course generation ---------------- */
+  // The course is a corridor: for each column we keep its centre y and gap.
+  // Columns are generated ahead and dropped behind. Centre wanders smoothly.
+  var cols = [];            // {x (world px), c (centre y), gap, spike: 0 none | 1 top | 2 bottom}
+  var nextColX = 0;
+  var centreY = H / 2, centreVel = 0;
+  function rnd() {
+    return Math.random();
+  }
+  function gapAt(distM) {
+    // wide practice stretch, then narrows with distance; floor 176
+    if (distM < 120) return 330;
+    var g = 330 - (distM - 120) * 0.085;
+    return Math.max(176, g);
+  }
+  function speedAt(distM) {
+    // px per second; gentle start, ramps with distance, capped
+    return Math.min(355, 175 + distM * 0.075);
+  }
+  function genCol() {
+    // difficulty is keyed to THIS column's own distance, not the camera's
+    var distM = nextColX / PX_PER_M;
+    // wander the centreline
+    centreVel += (rnd() - 0.5) * 26;
+    centreVel *= 0.86;
+    centreY += centreVel;
+    var gap = gapAt(distM);
+    var margin = gap / 2 + 46;
+    if (centreY < margin) { centreY = margin; centreVel = Math.abs(centreVel) * 0.6; }
+    if (centreY > H - margin) { centreY = H - margin; centreVel = -Math.abs(centreVel) * 0.6; }
+    var spike = 0;
+    if (distM > 260 && rnd() < 0.16) spike = rnd() < 0.5 ? 1 : 2;
+    cols.push({ x: nextColX, c: centreY, gap: gap, spike: spike });
+    nextColX += COLW;
+  }
+  function ensureCols(uptoX) {
+    while (nextColX < uptoX) genCol();
+    while (cols.length && cols[0].x + COLW < camX - COLW) cols.shift();
+  }
+  function colAt(worldX) {
+    for (var i = 0; i < cols.length; i++) {
+      if (worldX >= cols[i].x && worldX < cols[i].x + COLW) return cols[i];
+    }
+    return null;
+  }
+
+  /* ---------------- game state ---------------- */
+  var state = "ready";      // ready | flying | won | dead | endless
+  var camX = 0;             // world px scrolled
+  var distM = 0;
+  var py = H / 2, vy = 0;
+  var holding = false;
+  var trail = [];           // {x (screen), y, life}
+  var particles = [];
+  var lastCheckpoint = 0;   // last 100m mark sounded
+  var zone = 1;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem("waveRiderBest") || "0", 10) || 0; } catch (e) { best = 0; }
+  var won = false;
+  var runId = 0;            // increments per run; end-overlay timer checks it
+  var bestAtRunStart = 0;
+  var hudDist = -1, hudZone = -1;
+
+  function reset() {
+    cols = []; nextColX = 0; camX = 0; distM = 0;
+    centreY = H / 2; centreVel = 0;
+    py = H / 2; vy = 0; trail = []; particles = [];
+    lastCheckpoint = 0; zone = 1; won = false;
+    holding = false;
+    hudDist = -1; hudZone = -1;
+    ensureCols(W * 2);
+    updateHUD(true);
+  }
+
+  function updateHUD(force) {
+    var d = Math.floor(distM);
+    if (!force && d === hudDist && zone === hudZone) return;
+    hudDist = d; hudZone = zone;
+    distEl.innerHTML = d + "<small> m</small>";
+    zoneEl.textContent = zone;
+    bestEl.innerHTML = Math.max(best, d) + "<small> m</small>";
+    var pct = Math.min(100, (distM / GOAL) * 100);
+    goalFill.style.width = pct + "%";
+    goalText.textContent = won ? "Goal beaten — endless!" : "Goal: " + GOAL.toLocaleString() + " m";
+  }
+
+  function startRun() {
+    runId++;
+    bestAtRunStart = best;
+    reset();
+    state = "flying";
+    startOverlay.hidden = true;
+    endOverlay.hidden = true;
+    ac();
+  }
+
+  function endRun(didWin) {
+    var myRun = runId;
+    if (didWin) {
+      won = true;
+      state = "won";
+      sndWin();
+      endTitle.textContent = "🏆 YOU BEAT 2,000 m!";
+      endLine.innerHTML = "The tunnel is yours. Fly on endless for a bigger score, or run it again.";
+      keepBtn.hidden = false;
+    } else {
+      state = "dead";
+      sndCrash();
+      burst(PLAYER_X, py);
+      endTitle.textContent = "💥 WRECKED";
+      endLine.innerHTML = distM < 120 ? "The practice stretch claims another. Hold to climb, release to dive — small taps, smooth wave."
+        : distM < 800 ? "Zone " + zone + " got you. The wave is smoother than you think — feather the hold."
+        : "Deep run! Zone " + zone + " is where the tunnel bares its teeth.";
+      keepBtn.hidden = true;
+    }
+    var d = Math.floor(distM);
+    finalDist.textContent = d.toLocaleString();
+    if (d > best) { // safety net; step() already keeps best live
+      best = d;
+      try { localStorage.setItem("waveRiderBest", String(best)); } catch (e) {}
+    }
+    newBestEl.hidden = !(d > bestAtRunStart && d > 0);
+    updateHUD(true);
+    // show the end overlay after a beat so the crash is visible; the run-id
+    // check stops a stale timer from an earlier run popping over a new one
+    setTimeout(function () {
+      if (runId === myRun && (state === "dead" || state === "won")) endOverlay.hidden = false;
+    }, didWin ? 250 : 650);
+  }
+
+  function burst(x, y) {
+    for (var i = 0; i < 26; i++) {
+      var a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 260;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, hue: 190 + Math.random() * 60 });
+    }
+  }
+
+  /* ---------------- input ---------------- */
+  function press(e) {
+    if (e) e.preventDefault();
+    holding = true;
+    if (state === "ready") return;
+  }
+  function release() { holding = false; }
+  cv.addEventListener("pointerdown", press);
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+  cv.addEventListener("touchstart", press, { passive: false });
+  window.addEventListener("touchend", release);
+  window.addEventListener("keydown", function (e) {
+    if (e.code === "Space" || e.code === "ArrowUp") { holding = true; e.preventDefault(); }
+  });
+  window.addEventListener("keyup", function (e) {
+    if (e.code === "Space" || e.code === "ArrowUp") holding = false;
+  });
+  document.getElementById("playBtn").addEventListener("click", startRun);
+  document.getElementById("againBtn").addEventListener("click", startRun);
+  keepBtn.addEventListener("click", function () {
+    endOverlay.hidden = true;
+    state = "endless";
+  });
+  document.getElementById("restartBtn").addEventListener("click", function () {
+    if (state !== "ready") startRun();
+  });
+  var soundBtn = document.getElementById("soundBtn");
+  soundBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+    if (soundOn) ac();
+  });
+  document.addEventListener("visibilitychange", function () { holding = false; });
+  window.addEventListener("blur", function () { holding = false; });
+
+  /* ---------------- physics + collision ---------------- */
+  function step(dt) {
+    var speed = speedAt(distM);
+    camX += speed * dt;
+    distM = camX / PX_PER_M;
+    ensureCols(camX + W + COLW * 2);
+
+    // best is kept live, so a mid-flight restart or a closed tab never
+    // throws away a record the HUD was already showing
+    if (Math.floor(distM) > best) {
+      best = Math.floor(distM);
+      try { localStorage.setItem("waveRiderBest", String(best)); } catch (e) {}
+    }
+
+    // vertical: hold = climb, release = dive; velocity eases to a target so
+    // the motion reads as a smooth wave, not a flappy flap.
+    var target = holding ? -305 : 305;
+    var ease = 1 - Math.pow(0.0001, dt); // ~fast approach
+    vy += (target - vy) * Math.min(1, ease * 0.55);
+    py += vy * dt;
+
+    // trail
+    trail.push({ x: PLAYER_X, y: py, life: 1 });
+    if (trail.length > 90) trail.shift();
+    for (var i = 0; i < trail.length; i++) { trail[i].x -= speed * dt; trail[i].life -= dt * 0.9; }
+    trail = trail.filter(function (p) { return p.life > 0 && p.x > -20; });
+
+    // particles
+    for (var j = 0; j < particles.length; j++) {
+      var p = particles[j];
+      p.x += p.vx * dt - speed * dt * 0.4; p.y += p.vy * dt; p.vy += 300 * dt; p.life -= dt * 1.4;
+    }
+    particles = particles.filter(function (p) { return p.life > 0; });
+
+    // checkpoints + zones
+    var mark = Math.floor(distM / 100);
+    if (mark > lastCheckpoint) { lastCheckpoint = mark; sndCheckpoint(mark % 8); }
+    var z = Math.floor(distM / 400) + 1;
+    if (z !== zone) { zone = z; sndZone(); flashZone(); }
+
+    // the goal line wins ties: crossing 2,000 m on the same frame you clip
+    // a wall is a win, not a wreck
+    if (!won && distM >= GOAL) { endRun(true); return; }
+
+    // collision: corridor at the player's nose column
+    var noseX = camX + PLAYER_X + 14;
+    var col = colAt(noseX) || colAt(camX + PLAYER_X);
+    if (col) {
+      var top = col.c - col.gap / 2, bot = col.c + col.gap / 2;
+      var r = 11;
+      if (py - r < top || py + r > bot) { endRun(false); return; }
+      if (col.spike) {
+        // spike: a triangle (base half-width 19, depth 54) protruding into
+        // the corridor. Its depth at the nose's offset from the spike centre
+        // shrinks linearly to the tip, so the hitbox matches the drawing.
+        var dx = Math.abs(noseX - (col.x + COLW / 2));
+        if (dx < 19) {
+          var depth = 54 * (1 - dx / 19);
+          if (col.spike === 1) {        // hangs from the top wall
+            if (py - r < top + depth) { endRun(false); return; }
+          } else {                      // sits on the bottom wall
+            if (py + r > bot - depth) { endRun(false); return; }
+          }
+        }
+      }
+    }
+    updateHUD();
+  }
+
+  var zoneFlash = 0;
+  function flashZone() { zoneFlash = 1; }
+
+  /* ---------------- drawing ---------------- */
+  function draw() {
+    // bg
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#05060f"); grad.addColorStop(0.5, "#0a0d24"); grad.addColorStop(1, "#05060f");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+    // starfield / speed specks
+    ctx.fillStyle = "rgba(160,200,255,.35)";
+    var off = (camX * 0.35) % 90;
+    for (var sx = -off; sx < W; sx += 90) {
+      for (var sy = 40; sy < H; sy += 130) {
+        ctx.fillRect(sx + ((sy * 7) % 50), sy, 2, 2);
+      }
+    }
+
+    if (!cols.length) return;
+    var hue = 199 + (zone - 1) * 14;
+
+    // corridor walls: top and bottom polygons
+    ctx.beginPath();
+    ctx.moveTo(-4, -4);
+    for (var i = 0; i < cols.length; i++) {
+      var x = cols[i].x - camX;
+      if (x < -COLW || x > W + COLW) continue;
+      ctx.lineTo(x, cols[i].c - cols[i].gap / 2);
+      ctx.lineTo(x + COLW, cols[i].c - cols[i].gap / 2);
+    }
+    ctx.lineTo(W + 4, -4);
+    ctx.closePath();
+    ctx.fillStyle = "hsl(" + hue + ",70%,16%)";
+    ctx.fill();
+    ctx.strokeStyle = "hsl(" + hue + ",95%,62%)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-4, H + 4);
+    for (var k = 0; k < cols.length; k++) {
+      var x2 = cols[k].x - camX;
+      if (x2 < -COLW || x2 > W + COLW) continue;
+      ctx.lineTo(x2, cols[k].c + cols[k].gap / 2);
+      ctx.lineTo(x2 + COLW, cols[k].c + cols[k].gap / 2);
+    }
+    ctx.lineTo(W + 4, H + 4);
+    ctx.closePath();
+    ctx.fillStyle = "hsl(" + hue + ",70%,16%)";
+    ctx.fill();
+    ctx.strokeStyle = "hsl(" + hue + ",95%,62%)";
+    ctx.stroke();
+
+    // spikes
+    for (var s = 0; s < cols.length; s++) {
+      var c = cols[s];
+      if (!c.spike) continue;
+      var cx = c.x + COLW / 2 - camX;
+      if (cx < -40 || cx > W + 40) continue;
+      var topY = c.c - c.gap / 2, botY = c.c + c.gap / 2;
+      ctx.beginPath();
+      if (c.spike === 1) {
+        ctx.moveTo(cx - 19, topY); ctx.lineTo(cx + 19, topY); ctx.lineTo(cx, topY + 54);
+      } else {
+        ctx.moveTo(cx - 19, botY); ctx.lineTo(cx + 19, botY); ctx.lineTo(cx, botY - 54);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#ff5470";
+      ctx.shadowColor = "rgba(255,84,112,.8)"; ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // trail (the wave)
+    if (trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(trail[0].x, trail[0].y);
+      for (var t = 1; t < trail.length; t++) ctx.lineTo(trail[t].x, trail[t].y);
+      ctx.strokeStyle = "rgba(51,214,255,.55)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // particles
+    for (var q = 0; q < particles.length; q++) {
+      var pp = particles[q];
+      ctx.fillStyle = "hsla(" + pp.hue + ",95%,65%," + Math.max(0, pp.life) + ")";
+      ctx.fillRect(pp.x - 3, pp.y - 3, 6, 6);
+    }
+
+    // player arrow (hidden briefly after death while particles fly)
+    if (state !== "dead") {
+      var ang = Math.max(-0.62, Math.min(0.62, vy / 480));
+      ctx.save();
+      ctx.translate(PLAYER_X, py);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(20, 0); ctx.lineTo(-13, -11); ctx.lineTo(-7, 0); ctx.lineTo(-13, 11);
+      ctx.closePath();
+      ctx.fillStyle = "#eafcff";
+      ctx.shadowColor = "rgba(51,214,255,.95)"; ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#33d6ff";
+      ctx.beginPath();
+      ctx.moveTo(20, 0); ctx.lineTo(2, -5.5); ctx.lineTo(2, 5.5);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    // zone flash banner
+    if (zoneFlash > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, zoneFlash);
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 34px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(157,107,255,.9)"; ctx.shadowBlur = 18;
+      ctx.fillText("ZONE " + zone, W / 2, 120);
+      ctx.font = "700 15px system-ui, sans-serif";
+      ctx.fillText(speedAt(distM) >= 355 ? "MAX SPEED" : "faster · narrower", W / 2, 148);
+      ctx.restore();
+      zoneFlash -= 0.012;
+    }
+
+    // attract-mode hint on the start screen
+    if (state === "ready") {
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,.85)";
+      ctx.font = "800 17px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      var bob = Math.sin(performance.now() / 300) * 6;
+      ctx.fillText(holding ? "▲ CLIMBING" : "HOLD anywhere to climb", W / 2, H - 90 + bob * 0.2);
+      ctx.restore();
+    }
+  }
+
+  /* ---------------- main loop ---------------- */
+  var lastT = 0;
+  function loop(t) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.033, (t - lastT) / 1000 || 0.016);
+    lastT = t;
+    if (state === "flying" || state === "endless") {
+      step(dt);
+    } else if (state === "ready") {
+      // attract mode: gentle autopilot wave behind the start overlay
+      camX += 120 * dt;
+      distM = 0;
+      ensureCols(camX + W + COLW * 2);
+      py = H / 2 + Math.sin(t / 420) * 120;
+      vy = Math.cos(t / 420) * 180;
+      trail.push({ x: PLAYER_X, y: py, life: 1 });
+      if (trail.length > 90) trail.shift();
+      for (var i = 0; i < trail.length; i++) { trail[i].x -= 120 * dt; trail[i].life -= dt * 0.9; }
+      trail = trail.filter(function (p) { return p.life > 0 && p.x > -20; });
+    } else if (state === "dead" || state === "won") {
+      // let particles settle
+      for (var j = 0; j < particles.length; j++) {
+        var p = particles[j];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; p.life -= dt * 1.4;
+      }
+      particles = particles.filter(function (p) { return p.life > 0; });
+    }
+    draw();
+  }
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+  /* WAM play counters (Abacus, keyless) - fire-and-forget; the game plays
+     identically if the counter service is unreachable. Each key fires at
+     most once per page load. No visible UI. */
+  (function () {
+    var NS = "https://abacus.jasoncameron.dev/hit/wam-games/";
+    var fired = {};
+    function hit(key) {
+      if (fired[key]) return;
+      fired[key] = true;
+      try {
+        fetch(NS + key, { mode: "no-cors", keepalive: true }).catch(function () {});
+      } catch (e) { /* counter is optional; never break the game */ }
+    }
+    hit("wave-rider-open");
+    (function () {
+      var el = document.getElementById("playBtn");
+      if (el) el.addEventListener("click", function () { hit("wave-rider-play"); });
+    })();
+    (function () {
+      var el = document.getElementById("game");
+      if (el) el.addEventListener("pointerdown", function () { hit("wave-rider-play"); });
+    })();
+    (function () {
+      var el = document.getElementById("endOverlay");
+      if (el && window.MutationObserver) {
+        var obs = new MutationObserver(function () {
+          if (!el.hidden) hit("wave-rider-finish");
+        });
+        obs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+      }
+    })();
+  })();
+</script>
+</body>
+</html>
