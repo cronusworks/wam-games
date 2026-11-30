@@ -11,6 +11,7 @@
 - [Fibonacci Dish](https://cronusworks.github.io/wam-games/fibonacci-dish/): Drop a ball so it threads the moving gold point. Every thread multiplies the swarm in Fibonacci sequence — 1, 1, 2, 3, 5, 8, 13… Reach 250 in 15 drops.
 - [Metronome Sync](https://cronusworks.github.io/wam-games/metronome-sync/): Twenty-five pendulums, twenty-five different beats. Pulse to conduct them into one synchronized swing.
 - [Orb Smash 3D](https://cronusworks.github.io/wam-games/orb-smash-3d/): A 3D runner. Steer an orb and smash through walls whose strength is no greater than your power; every smash makes you stronger. A mega wall waits every 500 meters.
+- [Wave Rider — Beat 2,000m](https://cronusworks.github.io/wam-games/wave-rider/): A one-button wave rider: hold to climb, release to dive, thread the neon tunnel and dodge the spikes. Beat 2,000 metres.
 
 ## Machine-readable resources
 
@@ -29,4 +30,4 @@
 - [The Arcade Room](https://cronusworks.github.io/wam-games/): Home page — pick a game and play.
 - Work & Money Los Angeles is a Los Angeles jobs-and-money-help publisher. The games come from its social-media reels; the page posts real jobs and money help daily.
 
-Published 2026-11-13. Verified as of 2026-11-13. Prices, availability, and profile facts are reviewed by 2026-12-13.
+Published 2026-11-13. Verified as of 2026-11-30. Prices, availability, and profile facts are reviewed by 2026-12-13.

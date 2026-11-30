@@ -147,6 +147,27 @@
   @media (max-width:380px){ .hud-value.big{font-size:28px;} .hud-value.med{font-size:18px;} .holdbtn{font-size:21px;} }
   @media (prefers-reduced-motion:reduce){ .float-score.show{animation-duration:.01s;} .goalbar>i{transition:none;} }
 </style>
+<!-- wam-ai -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Jelly Pop Cascade",
+  "description": "Squeeze the crushers to pop jelly balls in the diamond; each pop spawns 2 more. Reach 300 balls in 90 seconds.",
+  "url": "https://cronusworks.github.io/wam-games/jelly-pop-cascade/",
+  "applicationCategory": "Game",
+  "operatingSystem": "Any (browser)",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Work & Money Los Angeles"
+  }
+}
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -842,6 +863,10 @@ requestAnimationFrame(frame);
       }
     })();
   })();
+</script>
+<!-- wam-counter -->
+<script>
+fetch('https://abacus.jasoncameron.dev/hit/wam-games/jelly-pop-cascade').catch(function(){});
 </script>
 </body>
 </html>

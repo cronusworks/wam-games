@@ -55,6 +55,27 @@
   }
   #footer a { color: #ffd23d; pointer-events: auto; text-decoration: none; font-weight: 700; }
 </style>
+<!-- wam-ai -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Orb Smash 3D",
+  "description": "A 3D runner: steer an orb and smash through walls no stronger than your power; grow stronger with every smash.",
+  "url": "https://cronusworks.github.io/wam-games/orb-smash-3d/",
+  "applicationCategory": "Game",
+  "operatingSystem": "Any (browser)",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Work & Money Los Angeles"
+  }
+}
+</script>
 </head>
 <body>
 <div id="game"></div>
@@ -449,6 +470,10 @@ animate();
       obs.observe(eo, { attributes: true, attributeFilter: ["hidden"] });
     }
   })();
+</script>
+<!-- wam-counter -->
+<script>
+fetch('https://abacus.jasoncameron.dev/hit/wam-games/orb-smash-3d').catch(function(){});
 </script>
 </body>
 </html>

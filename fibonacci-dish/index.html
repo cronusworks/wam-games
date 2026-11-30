@@ -78,6 +78,27 @@
   @media (max-width:380px){ .stat .v{font-size:1.6rem} .overlay h1{font-size:1.85rem} }
   @media (prefers-reduced-motion: reduce){ .progress-fill{transition:none} }
 </style>
+<!-- wam-ai -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Fibonacci Dish",
+  "description": "Drop balls through the moving gold point; threads multiply the swarm in Fibonacci sequence. Reach 250 in 15 drops.",
+  "url": "https://cronusworks.github.io/wam-games/fibonacci-dish/",
+  "applicationCategory": "Game",
+  "operatingSystem": "Any (browser)",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Work & Money Los Angeles"
+  }
+}
+</script>
 </head>
 <body>
 <div class="app">
@@ -560,6 +581,10 @@ requestAnimationFrame(frame);
       }
     })();
   })();
+</script>
+<!-- wam-counter -->
+<script>
+fetch('https://abacus.jasoncameron.dev/hit/wam-games/fibonacci-dish').catch(function(){});
 </script>
 </body>
 </html>
