@@ -153,7 +153,7 @@
   "@context": "https://schema.org",
   "@type": "VideoGame",
   "name": "Jelly Pop Cascade",
-  "description": "Squeeze the crushers to pop jelly balls in the diamond; each pop spawns 2 more. Reach 300 balls in 90 seconds.",
+  "description": "Squeeze the crushers to pop jelly balls in the diamond; each pop spawns 2 more. Reach 200 balls in 60 seconds.",
   "url": "https://cronusworks.github.io/wam-games/jelly-pop-cascade/",
   "applicationCategory": "Game",
   "operatingSystem": "Any (browser)",
@@ -179,7 +179,7 @@
     </div>
     <div class="hud-card">
       <div class="hud-label">Time Left</div>
-      <div class="hud-value med" id="timeLeft">90s</div>
+      <div class="hud-value med" id="timeLeft">60s</div>
     </div>
     <div class="hud-card">
       <div class="hud-label">Best Pop</div>
@@ -188,7 +188,7 @@
   </div>
   <div>
     <div class="goalbar"><i id="goalFill"></i></div>
-    <div class="goalmeta"><span>Goal: <b>300 balls</b></span><span id="goalPct">0% &nbsp;•&nbsp; 1 / 300</span></div>
+    <div class="goalmeta"><span>Goal: <b>200 balls</b></span><span id="goalPct">0% &nbsp;•&nbsp; 1 / 200</span></div>
   </div>
 
   <!-- STAGE -->
@@ -202,20 +202,20 @@
     <div class="overlay" id="startScreen">
       <div class="kicker">The cascade game</div>
       <h1 class="title"><span class="p">Jelly</span> <span class="c">Pop</span><br><span class="y">Cascade</span></h1>
-      <p class="sub">One jelly ball. Two crushers. <b>Every pop makes 2 more.</b><br>Can you cascade all the way to <b>300 balls in 90 seconds</b>?</p>
+      <p class="sub">Seven jelly balls. Two crushers. <b>Every pop makes 2 more.</b><br>Can you cascade all the way to <b>200 balls in 60 seconds</b>?</p>
       <div class="howto">
         <div><div class="n">✊</div><p><b style="color:#fff">HOLD</b><br>anywhere — or Space — to squeeze the bars in</p></div>
         <div><div class="n">💎</div><p>Catch balls inside the <b style="color:#fff">diamond</b> when it fully closes</p></div>
         <div><div class="n">💥</div><p>Each popped ball <b style="color:#fff">spawns 2</b> — chains go crazy fast</p></div>
       </div>
-      <button class="bigbtn" id="playBtn">▶ &nbsp;Play — 90 Seconds</button>
+      <button class="bigbtn" id="playBtn">▶ &nbsp;Play — 60 Seconds</button>
       <div class="demotag">▲ Watch the demo behind this — <span>that's a pop!</span> The diamond did it.</div>
     </div>
 
     <!-- WIN -->
     <div class="overlay" id="winScreen" hidden>
       <div class="kicker" style="color:var(--lime)">Cascade complete!</div>
-      <h2 class="title"><span class="y">300!</span> 🎉</h2>
+      <h2 class="title"><span class="y">200!</span> 🎉</h2>
       <div class="finalstat"><span id="winTime">0</span>s<small>Time to spare — you finished with <span id="winLeft">0</span>s left</small></div>
       <p class="sub" id="winSub">The ring is absolutely packed. That's exactly how the reel ends.</p>
       <button class="bigbtn" id="winAgainBtn">↻ &nbsp;One More Try — Beat It</button>
@@ -225,7 +225,7 @@
     <div class="overlay" id="loseScreen" hidden>
       <div class="kicker" style="color:var(--pink)">Time's up</div>
       <h2 class="title">So <span class="p">Close</span></h2>
-      <div class="finalstat"><span id="loseCount">0</span><small>balls — needed 300</small></div>
+      <div class="finalstat"><span id="loseCount">0</span><small>balls — needed 200</small></div>
       <p class="sub" id="loseSub">Tip: late game, don't chase one ball. Let a crowd drift into the middle, then squeeze — one pop can chain into twenty.</p>
       <button class="bigbtn" id="loseAgainBtn">↻ &nbsp;One More Try</button>
     </div>
@@ -263,7 +263,7 @@ var floatEl = document.getElementById('floatScore');
 var holdBtn = document.getElementById('holdBtn');
 var muteBtn = document.getElementById('muteBtn');
 
-var GOAL = 300, TIME_LIMIT = 90, MAX_BALLS = 400;
+var GOAL = 200, TIME_LIMIT = 60, MAX_BALLS = 400; // 60s run (was 90s); goal scaled 300->200 pro-rata (300*60/90) so the required pop rate is unchanged
 var COLORS = ['#ff4d8d','#2ee6ff','#ffd93d','#7dff6a','#b388ff','#ff9f43','#ff6b6b','#4dffdb'];
 var TAU = Math.PI*2;
 
@@ -720,12 +720,12 @@ function updateHUD(){
   var total=totalCount();
   ballCountEl.textContent=total;
   var secs=Math.max(0,Math.ceil(timeLeft));
-  timeLeftEl.textContent = mode==='playing' ? secs+'s' : '90s';
+  timeLeftEl.textContent = mode==='playing' ? secs+'s' : '60s';
   timeLeftEl.classList.toggle('time-danger', mode==='playing' && timeLeft<=10);
   bestPopEl.textContent = bestPop>0 ? ('×'+bestPop) : '—';
   var pct=Math.min(100, Math.round(total/GOAL*100));
   goalFillEl.style.width=pct+'%';
-  goalPctEl.innerHTML = pct+'% &nbsp;•&nbsp; '+total+' / 300'+(banked>0?' &nbsp;•&nbsp; +'+banked+' banked':'');
+  goalPctEl.innerHTML = pct+'% &nbsp;•&nbsp; '+total+' / '+GOAL+(banked>0?' &nbsp;•&nbsp; +'+banked+' banked':'');
   speedLvEl.textContent='Lv '+speedLevel();
   var rt=restitution();
   bounceLvEl.textContent = rt<0.955?'Bouncy':(rt<0.97?'Wild':'Crazy');
@@ -737,13 +737,19 @@ function updateHUD(){
 function startGame(){
   ensureAudio();
   mode='playing';
-  resetSim(1);
+  resetSim(7); // cold-start fix: start with 7 balls in motion (was 1 + a long wait)
+  // Place two balls right inside the diamond so the very first HOLD pops
+  // within the first seconds — no waiting for a lone ball to drift in.
+  if(balls.length>=2){
+    balls[0].x=CX; balls[0].y=CY; balls[0].vx=40; balls[0].vy=20;
+    balls[1].x=CX+14; balls[1].y=CY-10; balls[1].vx=-30; balls[1].vy=30;
+  }
   timeLeft=TIME_LIMIT; elapsed=0; banked=0; bestPop=0; totalPops=0;
   practiceDone=false; holding=false;
   document.getElementById('startScreen').hidden=true;
   document.getElementById('winScreen').hidden=true;
   document.getElementById('loseScreen').hidden=true;
-  setCoach('Practice squeeze: <em>HOLD</em> to close the diamond on the ball!','');
+  setCoach('Practice squeeze: <em>HOLD now</em> — balls are already in the diamond!','');
   coachTimer=999; // keep practice coach up until first pop/miss
 }
 function winGame(){

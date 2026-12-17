@@ -212,13 +212,25 @@
         line-height: 1.45;
       }
       .overlay p b { color: var(--ink); }
-      .pick-row { display: flex; gap: 12px; margin-top: 2px; }
+      .pick-cta {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        color: var(--gold);
+        text-align: center;
+        animation: pickPulse 1.1s ease-in-out infinite;
+      }
+      @keyframes pickPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: 0.85; } }
+      .pick-row { display: flex; gap: 14px; margin-top: 2px; }
       .pick-card {
         appearance: none;
         cursor: pointer;
         border-radius: 16px;
-        padding: 16px 18px 13px;
-        width: 138px;
+        padding: 22px 20px 17px;
+        width: 164px;
+        min-height: 168px;
+        animation: pickPulse 1.1s ease-in-out infinite;
         background: var(--panel);
         color: var(--ink);
         display: flex;
@@ -233,10 +245,10 @@
       .pick-card:hover { transform: translateY(-2px); }
       .pick-card.steel:hover { box-shadow: 0 0 22px rgba(87,182,255,0.4); }
       .pick-card.ember:hover { box-shadow: 0 0 22px rgba(255,138,61,0.4); }
-      .pick-card .pname { font-size: 17px; font-weight: 900; letter-spacing: 0.08em; }
+      .pick-card .pname { font-size: 21px; font-weight: 900; letter-spacing: 0.08em; }
       .pick-card.steel .pname { color: var(--steel); }
       .pick-card.ember .pname { color: var(--ember); }
-      .pick-card .pdesc { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.35; }
+      .pick-card .pdesc { font-size: 13px; color: var(--muted); font-weight: 600; line-height: 1.35; }
       .demo-note { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; font-weight: 700; }
       .big-btn {
         appearance: none;
@@ -281,6 +293,7 @@
       @media (prefers-reduced-motion: reduce) {
         .hpfill { transition: none; }
         .pick-card, .big-btn { transition: none; }
+        .pick-card, .pick-cta { animation: none; }
       }
     </style>
   <!-- wam-ai -->
@@ -343,19 +356,20 @@
         <div class="overlay show" id="startOverlay">
           <h1><span class="sword-word">SWORD</span> vs <span class="dagger-word">DAGGER</span></h1>
           <p>Two weapons. One arena. <b>Every hit makes the winner stronger</b> — more levels, more size, more damage. First to zero HP loses the round. Best of 3 takes the duel.</p>
+          <p class="pick-cta">👇 TAP TO FIGHT — PICK YOUR CHAMPION 👇</p>
           <div class="pick-row">
             <button class="pick-card steel" id="pickSword" type="button">
-              <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="16" fill="#123a66" stroke="#57b6ff" stroke-width="2.5"/><g stroke="#cfe9ff" stroke-width="3.4" stroke-linecap="round"><line x1="27" y1="13" x2="27" y2="30"/><line x1="20" y1="26" x2="34" y2="26" stroke="#ffd23d" stroke-width="3"/></g><circle cx="27" cy="27" r="3" fill="#57b6ff"/></svg>
+              <svg width="68" height="68" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="16" fill="#123a66" stroke="#57b6ff" stroke-width="2.5"/><g stroke="#cfe9ff" stroke-width="3.4" stroke-linecap="round"><line x1="27" y1="13" x2="27" y2="30"/><line x1="20" y1="26" x2="34" y2="26" stroke="#ffd23d" stroke-width="3"/></g><circle cx="27" cy="27" r="3" fill="#57b6ff"/></svg>
               <span class="pname">SWORD</span>
               <span class="pdesc">Heavy blade. Hits like a truck.</span>
             </button>
             <button class="pick-card ember" id="pickDagger" type="button">
-              <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="16" fill="#662a12" stroke="#ff8a3d" stroke-width="2.5"/><g stroke="#ffe3cf" stroke-width="3.2" stroke-linecap="round"><line x1="27" y1="17" x2="27" y2="31"/><line x1="21.5" y1="28" x2="32.5" y2="28" stroke="#ffd23d" stroke-width="3"/></g><circle cx="27" cy="27" r="3" fill="#ff8a3d"/></svg>
+              <svg width="68" height="68" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="16" fill="#662a12" stroke="#ff8a3d" stroke-width="2.5"/><g stroke="#ffe3cf" stroke-width="3.2" stroke-linecap="round"><line x1="27" y1="17" x2="27" y2="31"/><line x1="21.5" y1="28" x2="32.5" y2="28" stroke="#ffd23d" stroke-width="3"/></g><circle cx="27" cy="27" r="3" fill="#ff8a3d"/></svg>
               <span class="pname">DAGGER</span>
               <span class="pdesc">Quick blade. Dashes back sooner.</span>
             </button>
           </div>
-          <p><b>Pick your champion</b>, then <b>tap where you want to go</b> — you dash toward your tap. Or swipe to dash in the swipe's direction. A dashing hit deals full damage — get caught on cooldown and it hurts.</p>
+          <p><b>Tap a champion above and the fight starts instantly</b> — then tap where you want to dash.</p>
           <div class="demo-note">▲ DEMO DUEL RUNNING BEHIND THIS CARD ▲</div>
         </div>
 

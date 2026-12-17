@@ -176,6 +176,7 @@ var totalCreated=0, banked=0, hitCount=0;
 var fibA=1, fibB=1; /* next spawn = fibA */
 var triggerBall=null, triggerUntil=0, triggerRest=0; /* only the ball from the current drop can multiply, once */
 var lastDropAt=0, lastHitAt=0, endChecked=false;
+var goldHoldUntil=0; /* first drop only: gold point held at dish centre so the first thread is near-guaranteed */
 var muted=false, audioCtx=null, lastTick=0;
 var startTime=performance.now();
 
@@ -271,10 +272,12 @@ function burst(x,y,n){
 }
 
 /* ---------- Gold point ---------- */
-function goldSpeed(){ /* slow first, faster as the swarm climbs */
-  return 0.45 + Math.min(1.9, totalCreated/250*1.9) + hitCount*0.05;
+function goldSpeed(){ /* slower early, then ramps as the swarm climbs (was a flat 0.45 start) */
+  var base = hitCount===0 ? 0.20 : (hitCount===1 ? 0.32 : 0.45);
+  return base + Math.min(1.9, totalCreated/250*1.9) + hitCount*0.05;
 }
 function goldPos(){
+  if(performance.now()<goldHoldUntil) return {x:CX, y:dishY(CX)-9, u:0}; /* held centred for the first drop */
   var t=(performance.now()-startTime)/1000;
   var s = state==='menu' ? 0.55 : goldSpeed();
   var u=Math.sin(t*s); /* -1..1 along the rim path */
@@ -287,7 +290,7 @@ function reset(toMenu){
   balls=[]; particles=[]; dropsUsed=0; practiceDrops=0;
   totalCreated=0; banked=0; hitCount=0; fibA=1; fibB=1;
   triggerBall=null; triggerUntil=0; triggerRest=0;
-  chuteX=210; endChecked=false; lastHitAt=0; lastDropAt=0;
+  chuteX=210; endChecked=false; lastHitAt=0; lastDropAt=0; goldHoldUntil=0;
   state = toMenu ? 'menu' : 'playing';
   document.getElementById('startOverlay').classList.toggle('hidden', !toMenu);
   document.getElementById('endOverlay').classList.add('hidden');
@@ -301,7 +304,10 @@ function doDrop(){
   var dropped=makeBall(chuteX, 64, 0, 1.2);
   balls.push(dropped);
   /* arm this ball — and only this ball — as the live trigger for this drop */
-  triggerBall=dropped; triggerUntil=performance.now()+4500; triggerRest=0;
+  triggerBall=dropped;
+  if(hitCount===0){ goldHoldUntil=performance.now()+6000; triggerUntil=performance.now()+8000; }
+  else { triggerUntil=performance.now()+4500; }
+  triggerRest=0;
   totalCreated++; lastDropAt=performance.now();
   if(inPractice()){
     practiceDrops++;
@@ -404,7 +410,7 @@ function stepPhysics(){
         /* expire when the trigger ball settles or after a few seconds */
         var tsp=Math.sqrt(triggerBall.vx*triggerBall.vx + triggerBall.vy*triggerBall.vy);
         if(tsp<0.45) triggerRest++; else triggerRest=0;
-        if(triggerRest>50 || performance.now()>triggerUntil) triggerBall=null;
+        if(triggerRest>(hitCount===0?120:50) || performance.now()>triggerUntil) triggerBall=null;
       }
     }
   }

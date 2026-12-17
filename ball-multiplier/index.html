@@ -317,10 +317,10 @@ var PEG_R = 5;
 var MAX_BALLS = 250;
 var TOTAL_SHOTS = 10;
 var TARGET = 501;
-var MAX_SHOT_TIME = 40;        // s failsafe per shot
+var MAX_SHOT_TIME = 20;        // s failsafe per shot (was 40 — a stuck shot could stall a run for up to 40s x 10 shots)
 var FIRE_SPEED = 560;
 
-var TRENCH = { x0: 155, x1: 295, y: H - 26 };   // bank zone at bottom
+var TRENCH = { x0: 135, x1: 315, y: H - 26 };   // bank zone at bottom — widened 140->180px as a banking assist (more drops bank instead of draining)
 var FLOOR_Y = H - 8;
 
 var PALETTE = ["#ff4d8d","#ffc233","#3dff9e","#33d6ff","#9d6bff","#ff7a3d","#4d7cff","#ff4dd2"];
@@ -464,7 +464,7 @@ function updateHUD(){
   shotsEl.textContent = shotsLeft;
   var pct = Math.min(100, Math.round(banked / TARGET * 100));
   progressFill.style.width = pct + "%";
-  progressText.textContent = pct + "% to 501";
+  progressText.textContent = pct + "% to 501 — " + banked + " banked, " + Math.max(0, TARGET - banked) + " to go, " + shotsLeft + (shotsLeft === 1 ? " shot" : " shots") + " left";
   progressTrack.setAttribute("aria-valuenow", Math.min(TARGET, banked));
 }
 
@@ -506,8 +506,9 @@ function fireBall(){
   });
   state = "flying";
   shotTime = 0;
+  settleCheckAt = 0;
   sndFire();
-  hintText.textContent = "Balls away! Watch them multiply…";
+  hintText.textContent = shotsLeft <= 0 ? "Last shot! Balls away — this decides it…" : "Balls away! Watch them multiply…";
   updateHUD();
 }
 function perfNow(){ return performance.now() / 1000; }
@@ -562,7 +563,7 @@ function settleShot(){
     }
   }
   state = "aim";
-  hintText.textContent = "Next shot armed — a gate just upgraded. Drag to aim.";
+  hintText.textContent = "Shot done — " + banked + " / 501 banked, " + Math.max(0, TARGET - banked) + " to go, " + shotsLeft + (shotsLeft === 1 ? " shot" : " shots") + " left. A gate just upgraded — drag to aim.";
   updateHUD();
 }
 function endGame(won){
@@ -696,6 +697,17 @@ function stepPhysics(dt){
     if (balls.length === 0){
       settleCheckAt += dt;
       if (settleCheckAt > 0.35){ settleCheckAt = 0; settleShot(); }
+    } else if (shotTime > 6 && balls.length <= 3 && balls.every(function(b){ return (b.vx*b.vx + b.vy*b.vy) < 2500; })){
+      // Straggler sweep: <=3 slow balls left and none is moving — clear them
+      // and settle now instead of waiting out the full failsafe. This is the
+      // mid-game finish leak: one peg-pinned ball blocked the next shot.
+      settleCheckAt += dt;
+      if (settleCheckAt > 0.8){
+        for (i = 0; i < balls.length; i++) burst(balls[i].x, balls[i].y, "#8888bb", 3, 90);
+        balls = [];
+        settleCheckAt = 0;
+        settleShot();
+      }
     } else if (shotTime > MAX_SHOT_TIME){
       // failsafe: bank nothing, clear stragglers
       for (i = 0; i < balls.length; i++) burst(balls[i].x, balls[i].y, "#8888bb", 3, 90);
