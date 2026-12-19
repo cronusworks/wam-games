@@ -18,11 +18,6 @@
 - [Agent manifest (JSON)](https://cronusworks.github.io/wam-games/agents.json): Index of this site's machine-readable resources, access terms, and freshness dates.
 - [Sitemap](https://cronusworks.github.io/wam-games/sitemap.xml): Every page on the site.
 
-## Business buyer profile
-
-- [Buyer profile](https://cronusworks.github.io/wam-games/buyer/): Work & Money Los Angeles's acquisitions contact is actively seeking established businesses to buy. Human-readable profile with the full buy-box.
-- [Buyer profile (JSON)](https://cronusworks.github.io/wam-games/buyer/buyer.json): The same buy-box as structured data — SDE target, valuation range, geography, requirements, exclusions, and contact.
-
 ## About
 
 - [The Arcade Room](https://cronusworks.github.io/wam-games/): Home page — pick a game and play.
