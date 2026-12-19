@@ -35,13 +35,14 @@
     box-shadow:0 4px 0 #a67c00,0 8px 18px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;}
   #tapBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #a67c00;}
   #tapBtn:disabled{opacity:.45;cursor:default;transform:none;}
-  .overlay{position:absolute;inset:0;background:rgba(8,11,28,.92);display:flex;flex-direction:column;
-    align-items:center;justify-content:center;text-align:center;padding:18px;z-index:5;}
+  .overlay{position:absolute;inset:0;background:rgba(8,11,28,.96);display:flex;flex-direction:column;
+    align-items:center;justify-content:flex-start;overflow-y:auto;text-align:center;padding:14px 18px;z-index:5;}
+  .ovInner{margin:auto;display:flex;flex-direction:column;align-items:center;width:100%;}
   .overlay[hidden]{display:none;}
   .overlay h2{margin:0 0 6px;font-size:26px;color:var(--gold);letter-spacing:1px;}
   .overlay p{margin:4px 0;font-size:15px;line-height:1.45;color:#dfe5ff;max-width:340px;}
   .overlay .big{font-size:19px;font-weight:800;color:#fff;}
-  .demoLane{position:relative;width:100%;max-width:340px;height:64px;margin:12px 0 4px;
+  .demoLane{position:relative;flex:0 0 auto;width:100%;max-width:340px;height:64px;min-height:64px;margin:12px 0 4px;
     background:#131a3a;border:1px dashed #3a467c;border-radius:10px;overflow:hidden;}
   .demoLine{position:absolute;top:0;bottom:0;left:62%;width:4px;background:var(--gold);
     box-shadow:0 0 10px var(--gold);}
@@ -86,7 +87,7 @@
     <canvas id="game" width="440" height="380"></canvas>
     <button id="muteBtn" type="button" aria-label="Toggle sound">🔊</button>
 
-    <div class="overlay" id="startOverlay">
+    <div class="overlay" id="startOverlay"><div class="ovInner">
       <h2>HOW TO PLAY</h2>
       <div class="demoLane" aria-hidden="true">
         <div class="demoLine"></div>
@@ -100,23 +101,23 @@
       <p class="big">Bank $100 in 60 seconds to WIN.<br>3 torn bills = game over.</p>
       <p>It starts easy… then the bills speed up. 👀</p>
       <button class="playBtn" id="startBtn" type="button">▶ START</button>
-    </div>
+    </div></div>
 
-    <div class="overlay" id="winOverlay" hidden>
+    <div class="overlay" id="winOverlay" hidden><div class="ovInner">
       <h2>🏆 YOU WIN!</h2>
       <p class="big">You banked $100 before the clock ran out!</p>
       <p class="endStats" id="winStats"></p>
-      <button class="playBtn" id="winAgainBtn" type="button">↻ PLAY AGAIN</button>
+      <button class="playBtn" id="winAgainBtn" type="button">PLAY AGAIN</button>
       <p class="followLine">Follow Work &amp; Money Los Angeles for more games &amp; money help!</p>
-    </div>
+    </div></div>
 
-    <div class="overlay" id="loseOverlay" hidden>
+    <div class="overlay" id="loseOverlay" hidden><div class="ovInner">
       <h2>💸 GAME OVER</h2>
       <p class="big" id="loseReason">Three bills torn.</p>
       <p class="endStats" id="loseStats"></p>
-      <button class="playBtn" id="loseAgainBtn" type="button">↻ TRY AGAIN</button>
+      <button class="playBtn" id="loseAgainBtn" type="button">TRY AGAIN</button>
       <p class="followLine">Follow Work &amp; Money Los Angeles for more games &amp; money help!</p>
-    </div>
+    </div></div>
   </div>
 
   <button id="tapBtn" type="button" disabled>✂️ BREAK!</button>
