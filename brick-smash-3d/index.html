@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>🧱 Brick Smash 3D</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #070a18; }
+  body { font-family: system-ui, sans-serif; color: #eef1ff; }
+  #game { position: fixed; inset: 0; touch-action: none; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 5;
+    font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,.7);
+  }
+  #hud .big { font-size: 26px; }
+  #hud .lbl { font-size: 11px; letter-spacing: .12em; color: #aab; font-weight: 600; }
+  #hud .mid, #hud .right { text-align: center; }
+  #hud .right { text-align: right; }
+  #pop {
+    position: fixed; top: 22%; left: 0; right: 0; z-index: 6; text-align: center;
+    font-size: 30px; font-weight: 800; color: #ffd23d; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0,0,0,.85); opacity: 0; transition: opacity .18s;
+  }
+  .overlay {
+    position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+    background: rgba(6, 8, 20, .76);
+  }
+  .overlay[hidden] { display: none; }
+  .overlay h1 { font-size: 40px; margin-bottom: 6px; }
+  .overlay h2 { font-size: 32px; margin-bottom: 6px; }
+  .overlay p { color: #d6dcff; max-width: 440px; line-height: 1.45; margin-bottom: 10px; }
+  .overlay .score { font-size: 20px; color: #ffd23d; font-weight: 700; margin-bottom: 4px; }
+  .overlay .best { font-size: 14px; color: #aab; margin-bottom: 14px; }
+  button.play {
+    pointer-events: auto; border: 0; cursor: pointer; margin-top: 10px;
+    background: #ffd23d; color: #191200; font-weight: 800; font-size: 20px;
+    padding: 14px 42px; border-radius: 999px;
+  }
+  button.play:active { transform: scale(.97); }
+  #footer {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; text-align: center;
+    padding: 8px 10px; font-size: 12.5px; color: #99a; pointer-events: none;
+    background: linear-gradient(transparent, rgba(0,0,0,.55));
+  }
+  #footer a { color: #ffd23d; pointer-events: auto; text-decoration: none; font-weight: 700; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Brick Smash 3D",
+  "description": "A 3D brick-breaker: bounce the ball off your paddle, smash every brick to clear the level, 3 lives, levels speed up.",
+  "url": "https://cronusworks.github.io/wam-games/brick-smash-3d/",
+  "applicationCategory": "Game",
+  "operatingSystem": "Any (browser)",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Work & Money Los Angeles" }
+}
+</script>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div>
+    <div class="lbl">SCORE</div>
+    <div class="big"><span id="score">0</span></div>
+  </div>
+  <div class="mid">
+    <div class="lbl">LEVEL</div>
+    <div class="big"><span id="level">1</span></div>
+  </div>
+  <div class="right">
+    <div class="lbl">LIVES</div>
+    <div class="big"><span id="lives">❤️❤️❤️</span></div>
+  </div>
+</div>
+<div id="pop"></div>
+
+<div class="overlay" id="startOverlay">
+  <h1>🧱 BRICK SMASH 3D</h1>
+  <p>Bounce the ball off your paddle and <b>smash EVERY brick</b> to clear the level.<br/>
+     Miss the ball and you lose a life — you have <b>3 lives</b>.<br/>
+     Clear a level and the next one is <b>faster</b>.</p>
+  <p>🖱️ <b>Drag</b> or 👆 <b>swipe</b> to move the paddle<br/>
+     ⌨️ or use <b>◀ ▶ arrow keys / A D</b><br/>
+     👆 <b>Tap / click / Space</b> to launch the ball</p>
+  <p>First seconds are easy — find the angle, aim for the corners!</p>
+  <button class="play" id="playBtn">▶ PLAY</button>
+</div>
+
+<div class="overlay" id="endOverlay" hidden>
+  <h2 id="endTitle">GAME OVER</h2>
+  <div class="score" id="finalScore"></div>
+  <div class="best" id="bestScore"></div>
+  <button class="play" id="againBtn">↻ SMASH AGAIN</button>
+</div>
+
+<div id="footer">
+  From <a href="https://www.facebook.com/workandmoneyla" target="_blank" rel="noopener">Work &amp; Money Los Angeles</a> — real jobs &amp; money help daily
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- synth sounds ---------- */
+let AC = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function blip(f0, f1, dur, type, vol) {
+  const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f0, a.currentTime);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), a.currentTime + dur);
+  g.gain.setValueAtTime(vol || .16, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, a.currentTime + dur);
+  o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + dur);
+}
+const sndPaddle = () => blip(320, 420, .06, 'triangle', .14);
+const sndWall   = () => blip(220, 260, .05, 'triangle', .10);
+const sndBrick  = (row) => blip(500 + row * 90, 900 + row * 90, .09, 'square', .13);
+const sndLose   = () => { blip(300, 60, .4, 'sawtooth', .22); };
+const sndLevel  = () => { blip(523, 523, .09, 'triangle', .15); setTimeout(() => blip(659, 659, .09, 'triangle', .15), 100); setTimeout(() => blip(784, 1046, .14, 'triangle', .16), 200); };
+const sndWin    = () => { [523,659,784,1046].forEach((f,i)=>setTimeout(()=>blip(f,f,.16,'triangle',.16), i*110)); };
+
+/* ---------- playfield constants (shared with harness via window.__BRICK) ---------- */
+const FIELD_W = 16, FIELD_H = 22;           // x: -8..8, y: 0..22 (play plane, z=0)
+const PADDLE_W = 3.4, PADDLE_Y = 1.2, PADDLE_HALF = PADDLE_W / 2;
+const BALL_R = 0.42;
+const COLS = 8, ROWS = 5;
+const BRICK_W = 1.82, BRICK_H = 0.82, BRICK_TOP = 20.4, BRICK_GAP_Y = 1.02;
+const ROW_COLORS = [0xff5577, 0xff9d3d, 0xffd23d, 0x77ff99, 0x33ccff];
+const ROW_POINTS = [50, 40, 30, 20, 10];    // top row worth most
+function levelSpeed(level) { return 7.2 + (level - 1) * 1.1; }  // easy first level, speeds up
+
+/* ---------- scene ---------- */
+const container = document.getElementById('game');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070a18);
+scene.fog = new THREE.Fog(0x070a18, 40, 90);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 10.5, 19.5);
+camera.lookAt(0, 10.5, 0);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcdd8ff, 0x141028, 0.95));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.5);
+sun.position.set(6, 16, 14); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+scene.add(sun);
+
+/* back wall + side rails */
+const back = new THREE.Mesh(new THREE.PlaneGeometry(FIELD_W + 4, FIELD_H + 4),
+  new THREE.MeshStandardMaterial({ color: 0x131a36, roughness: .95 }));
+back.position.set(0, FIELD_H / 2, -0.6); back.receiveShadow = true; scene.add(back);
+const railMat = new THREE.MeshStandardMaterial({ color: 0x18102e, emissive: 0x33ccff, emissiveIntensity: .7 });
+for (const sx of [-1, 1]) {
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.3, FIELD_H, 0.5), railMat);
+  rail.position.set(sx * (FIELD_W / 2 + 0.15), FIELD_H / 2, 0); scene.add(rail);
+}
+const topRail = new THREE.Mesh(new THREE.BoxGeometry(FIELD_W + 0.6, 0.3, 0.5), railMat);
+topRail.position.set(0, FIELD_H + 0.15, 0); scene.add(topRail);
+
+/* paddle + ball */
+const paddle = new THREE.Mesh(new THREE.BoxGeometry(PADDLE_W, 0.5, 0.9),
+  new THREE.MeshStandardMaterial({ color: 0xffd23d, roughness: .35, metalness: .25, emissive: 0x6b4e00, emissiveIntensity: .6 }));
+paddle.castShadow = true; paddle.position.set(0, PADDLE_Y, 0); scene.add(paddle);
+const ballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .25, metalness: .2, emissive: 0x888888, emissiveIntensity: .35 });
+const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 18), ballMat);
+ball.castShadow = true; scene.add(ball);
+
+/* bricks */
+const brickGeo = new THREE.BoxGeometry(BRICK_W, BRICK_H, 0.9);
+let bricks = [];
+function buildBricks() {
+  for (const b of bricks) scene.remove(b.mesh);
+  bricks = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const mat = new THREE.MeshStandardMaterial({ color: ROW_COLORS[r], roughness: .55, emissive: ROW_COLORS[r], emissiveIntensity: .18 });
+      const m = new THREE.Mesh(brickGeo, mat);
+      const x = -FIELD_W / 2 + BRICK_W / 2 + 0.22 + c * ((FIELD_W - 0.44 - BRICK_W) / (COLS - 1));
+      const y = BRICK_TOP - r * BRICK_GAP_Y;
+      m.position.set(x, y, 0); m.castShadow = true;
+      scene.add(m);
+      bricks.push({ mesh: m, x, y, row: r, alive: true });
+    }
+  }
+}
+function bricksLeft() { return bricks.reduce((n, b) => n + (b.alive ? 1 : 0), 0); }
+
+/* fragments */
+const frags = [];
+const fragGeo = new THREE.BoxGeometry(0.34, 0.2, 0.34);
+function burst(pos, color, n) {
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: .6, emissive: color, emissiveIntensity: .3 });
+  for (let i = 0; i < n; i++) {
+    const f = new THREE.Mesh(fragGeo, mat);
+    f.position.copy(pos);
+    f.userData.vel = new THREE.Vector3((Math.random() - .5) * 7, (Math.random() - .5) * 7, 2 + Math.random() * 4);
+    f.userData.rot = new THREE.Vector3(Math.random() * 7, Math.random() * 7, Math.random() * 7);
+    f.userData.life = 0.7;
+    scene.add(f); frags.push(f);
+  }
+}
+
+/* ---------- state ---------- */
+const scoreEl = document.getElementById('score'), levelEl = document.getElementById('level'), livesEl = document.getElementById('lives');
+const popEl = document.getElementById('pop');
+const startOverlay = document.getElementById('startOverlay'), endOverlay = document.getElementById('endOverlay');
+let state = 'menu';            // menu | serve | run | over
+let score = 0, lives = 3, level = 1;
+let paddleX = 0, targetX = 0, keys = {};
+let ballPos = new THREE.Vector2(0, PADDLE_Y + 0.75), ballVel = new THREE.Vector2(0, 0);
+let popTimer = null;
+let best = 0; try { best = +localStorage.getItem('brick-smash-3d-best') || 0; } catch (e) {}
+function popup(txt, color) { popEl.textContent = txt; if (color) popEl.style.color = color; popEl.style.opacity = 1; clearTimeout(popTimer); popTimer = setTimeout(() => popEl.style.opacity = 0, 850); }
+function livesText() { return '❤️'.repeat(Math.max(lives, 0)) || '—'; }
+function serve() {
+  state = 'serve';
+  ballPos.set(paddleX, PADDLE_Y + 0.75); ballVel.set(0, 0);
+}
+function launch() {
+  if (state !== 'serve') return;
+  const s = levelSpeed(level);
+  const ang = (Math.random() * 0.5 - 0.25);           // mostly upward, slight random tilt
+  ballVel.set(Math.sin(ang) * s, Math.cos(ang) * s);
+  state = 'run'; sndPaddle();
+}
+function reset(full) {
+  if (full) { score = 0; lives = 3; level = 1; }
+  paddleX = 0; targetX = 0;
+  buildBricks(); serve();
+  scoreEl.textContent = score; levelEl.textContent = level; livesEl.textContent = livesText();
+}
+function startGame() {
+  ac(); blip(700, 900, .06, 'triangle', .12);
+  reset(true);
+  startOverlay.hidden = true; endOverlay.hidden = true;
+}
+function gameOver() {
+  state = 'over'; sndLose();
+  if (score > best) { best = score; try { localStorage.setItem('brick-smash-3d-best', best); } catch (e) {} }
+  document.getElementById('endTitle').textContent = '💥 GAME OVER';
+  document.getElementById('finalScore').textContent = 'Reached level ' + level + '  ·  SCORE ' + score;
+  document.getElementById('bestScore').textContent = 'Best score: ' + best;
+  setTimeout(() => { endOverlay.hidden = false; }, 450);
+}
+function levelClear() {
+  score += 250; scoreEl.textContent = score;
+  popup('🎉 LEVEL ' + level + ' CLEAR! +250', '#7dffce'); sndLevel();
+  level++; levelEl.textContent = level;
+  buildBricks(); serve();
+}
+function loseLife() {
+  lives--; livesEl.textContent = livesText(); sndLose();
+  if (lives <= 0) { gameOver(); return; }
+  popup('💔 ' + lives + (lives === 1 ? ' LIFE' : ' LIVES') + ' LEFT', '#ff8899');
+  serve();
+}
+document.getElementById('playBtn').addEventListener('click', startGame);
+document.getElementById('againBtn').addEventListener('click', startGame);
+
+/* ---------- physics step (pure, also exercised by the Node harness) ---------- */
+function stepPhysics(dt) {
+  // paddle follows target
+  paddleX += (targetX - paddleX) * Math.min(1, dt * 18);
+  paddleX = THREE.MathUtils.clamp(paddleX, -FIELD_W / 2 + PADDLE_HALF, FIELD_W / 2 - PADDLE_HALF);
+  if (state === 'serve') { ballPos.set(paddleX, PADDLE_Y + 0.75); return; }
+  if (state !== 'run') return;
+  const steps = Math.max(1, Math.ceil((ballVel.length() * dt) / (BALL_R * 0.8)));
+  const sdt = dt / steps;
+  for (let s = 0; s < steps; s++) {
+    ballPos.x += ballVel.x * sdt; ballPos.y += ballVel.y * sdt;
+    // walls
+    if (ballPos.x < -FIELD_W / 2 + BALL_R) { ballPos.x = -FIELD_W / 2 + BALL_R; ballVel.x = Math.abs(ballVel.x); sndWall(); }
+    if (ballPos.x >  FIELD_W / 2 - BALL_R) { ballPos.x =  FIELD_W / 2 - BALL_R; ballVel.x = -Math.abs(ballVel.x); sndWall(); }
+    if (ballPos.y > FIELD_H - BALL_R) { ballPos.y = FIELD_H - BALL_R; ballVel.y = -Math.abs(ballVel.y); sndWall(); }
+    // paddle
+    if (ballVel.y < 0 && ballPos.y - BALL_R <= PADDLE_Y + 0.25 && ballPos.y > PADDLE_Y - 0.4 &&
+        Math.abs(ballPos.x - paddleX) <= PADDLE_HALF + BALL_R) {
+      const hit = THREE.MathUtils.clamp((ballPos.x - paddleX) / PADDLE_HALF, -1, 1);
+      const spd = ballVel.length();
+      const ang = hit * 1.05;                          // up to ~60 degrees
+      ballVel.set(Math.sin(ang) * spd, Math.cos(ang) * spd);
+      ballPos.y = PADDLE_Y + 0.25 + BALL_R;
+      sndPaddle();
+    }
+    // bricks
+    for (const b of bricks) {
+      if (!b.alive) continue;
+      const dx = ballPos.x - b.x, dy = ballPos.y - b.y;
+      if (Math.abs(dx) < BRICK_W / 2 + BALL_R && Math.abs(dy) < BRICK_H / 2 + BALL_R) {
+        b.alive = false; scene.remove(b.mesh);
+        burst(new THREE.Vector3(b.x, b.y, 0), ROW_COLORS[b.row], 7);
+        score += ROW_POINTS[b.row]; scoreEl.textContent = score;
+        sndBrick(b.row);
+        // bounce off the shallower penetration axis
+        const penX = BRICK_W / 2 + BALL_R - Math.abs(dx), penY = BRICK_H / 2 + BALL_R - Math.abs(dy);
+        if (penX < penY) ballVel.x = dx > 0 ? Math.abs(ballVel.x) : -Math.abs(ballVel.x);
+        else ballVel.y = dy > 0 ? Math.abs(ballVel.y) : -Math.abs(ballVel.y);
+        if (bricksLeft() === 0) { levelClear(); return; }
+        break;
+      }
+    }
+    // floor = lost ball
+    if (ballPos.y < -1) { loseLife(); return; }
+  }
+}
+
+/* ---------- input ---------- */
+let dragging = false;
+function setFromClientX(cx) {
+  const t = (cx / innerWidth) * 2 - 1;
+  targetX = THREE.MathUtils.clamp(t * (FIELD_W / 2), -FIELD_W / 2 + PADDLE_HALF, FIELD_W / 2 - PADDLE_HALF);
+}
+container.addEventListener('pointerdown', e => { dragging = true; setFromClientX(e.clientX); if (state === 'serve') launch(); });
+addEventListener('pointermove', e => { if (dragging) setFromClientX(e.clientX); });
+addEventListener('pointerup', () => dragging = false);
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if ((e.key === ' ' || e.key === 'Enter') && state === 'serve') launch();
+  if (e.key.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (state === 'run' || state === 'serve') {
+    if (keys['arrowleft'] || keys['a'])  targetX = Math.max(targetX - 26 * dt, -FIELD_W / 2 + PADDLE_HALF);
+    if (keys['arrowright'] || keys['d']) targetX = Math.min(targetX + 26 * dt,  FIELD_W / 2 - PADDLE_HALF);
+    stepPhysics(dt);
+  }
+  paddle.position.x = paddleX;
+  ball.position.set(ballPos.x, ballPos.y, 0);
+  ball.rotation.x += dt * 2; ball.rotation.y += dt * 3;
+  for (let i = frags.length - 1; i >= 0; i--) {
+    const f = frags[i];
+    f.userData.life -= dt;
+    if (f.userData.life <= 0) { scene.remove(f); frags.splice(i, 1); continue; }
+    f.userData.vel.y -= 18 * dt;
+    f.position.addScaledVector(f.userData.vel, dt);
+    f.rotation.x += f.userData.rot.x * dt; f.rotation.y += f.userData.rot.y * dt;
+  }
+  renderer.render(scene, camera);
+}
+reset(true);
+animate();
+
+/* test hooks for the Node harness */
+window.__BRICK = { FIELD_W, FIELD_H, PADDLE_W, ROWS, COLS, ROW_POINTS, levelSpeed, bricksLeft,
+  get state() { return state; }, get score() { return score; }, get lives() { return lives; }, get level() { return level; },
+  startGame, launch, stepPhysics,
+  setTargetX(v) { targetX = v; }, setBall(x, y, vx, vy) { ballPos.set(x, y); ballVel.set(vx, vy); state = 'run'; },
+  getBall() { return { x: ballPos.x, y: ballPos.y, vx: ballVel.x, vy: ballVel.y }; } };
+</script>
+
+<script>
+  /* WAM play counters (Abacus, keyless) - fire-and-forget; the game plays
+     identically if the counter service is unreachable. Each key fires at
+     most once per page load. No visible UI. */
+  (function () {
+    var NS = "https://abacus.jasoncameron.dev/hit/wam-games/";
+    var fired = {};
+    function hit(key) {
+      if (fired[key]) return;
+      fired[key] = true;
+      try { fetch(NS + key, { mode: "no-cors", keepalive: true }).catch(function () {}); }
+      catch (e) { /* counter is optional; never break the game */ }
+    }
+    hit("brick-smash-3d-open");
+    var el = document.getElementById("playBtn");
+    if (el) el.addEventListener("click", function () { hit("brick-smash-3d-play"); });
+    var ag = document.getElementById("againBtn");
+    if (ag) ag.addEventListener("click", function () { hit("brick-smash-3d-play"); });
+    var eo = document.getElementById("endOverlay");
+    if (eo && window.MutationObserver) {
+      var obs = new MutationObserver(function () { if (!eo.hidden) hit("brick-smash-3d-finish"); });
+      obs.observe(eo, { attributes: true, attributeFilter: ["hidden"] });
+    }
+  })();
+</script>
+</body>
+</html>
