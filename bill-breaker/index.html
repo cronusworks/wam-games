@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bill Breaker — Work &amp; Money Los Angeles</title>
+<meta name="description" content="Bill Breaker: a tap-timing arcade game from Work & Money Los Angeles. Tap each bill the instant it crosses the BREAK line to snap it into change. Bank $100 in 60 seconds to win — 3 torn bills and you're done. Free, no signup.">
+<style>
+  :root{
+    --navy:#101736; --navy2:#1a2450; --gold:#f5c542; --green:#2ecc71;
+    --paper:#f7f3df; --ink:#20301f; --red:#e74c3c; --cyan:#39d0ff;
+    --bg:#0b0f22; --panel:#161d3d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:#eef1ff;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;}
+  #wrap{max-width:480px;margin:0 auto;padding:10px 10px 0;min-height:100vh;display:flex;flex-direction:column;}
+  header{text-align:center;padding:6px 0 2px;}
+  header h1{margin:0;font-size:30px;letter-spacing:2px;color:var(--gold);
+    text-shadow:0 2px 0 #7a5c00, 0 4px 14px rgba(0,0,0,.5);}
+  header p{margin:2px 0 8px;font-size:13px;color:#aeb8e8;}
+  #hud{display:flex;gap:6px;justify-content:space-between;margin-bottom:8px;}
+  .stat{flex:1;background:var(--panel);border:1px solid #2b3565;border-radius:10px;
+    padding:6px 4px;text-align:center;min-width:0;}
+  .stat .lab{font-size:10px;letter-spacing:1px;color:#8f9bd6;text-transform:uppercase;}
+  .stat .val{font-size:20px;font-weight:800;line-height:1.15;}
+  #bankVal{color:var(--green);} #timeVal{color:var(--cyan);} #tornVal{color:var(--red);}
+  #goalBar{height:10px;background:#232a52;border-radius:6px;overflow:hidden;margin-bottom:8px;border:1px solid #2b3565;}
+  #goalFill{height:100%;width:0%;background:linear-gradient(90deg,#27ae60,#2ecc71,#f5c542);transition:width .25s;}
+  #stage{position:relative;border:2px solid #2b3565;border-radius:14px;overflow:hidden;background:
+    linear-gradient(180deg,#131a3a 0%,#101736 70%,#0d1330 100%);touch-action:manipulation;user-select:none;}
+  canvas{display:block;width:100%;height:auto;}
+  #tapBtn{width:100%;margin-top:10px;padding:16px;font-size:22px;font-weight:900;letter-spacing:3px;
+    border:none;border-radius:14px;background:linear-gradient(180deg,#ffd964,#f5c542);color:#3a2c00;
+    box-shadow:0 4px 0 #a67c00,0 8px 18px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;}
+  #tapBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #a67c00;}
+  #tapBtn:disabled{opacity:.45;cursor:default;transform:none;}
+  .overlay{position:absolute;inset:0;background:rgba(8,11,28,.92);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:18px;z-index:5;}
+  .overlay[hidden]{display:none;}
+  .overlay h2{margin:0 0 6px;font-size:26px;color:var(--gold);letter-spacing:1px;}
+  .overlay p{margin:4px 0;font-size:15px;line-height:1.45;color:#dfe5ff;max-width:340px;}
+  .overlay .big{font-size:19px;font-weight:800;color:#fff;}
+  .demoLane{position:relative;width:100%;max-width:340px;height:64px;margin:12px 0 4px;
+    background:#131a3a;border:1px dashed #3a467c;border-radius:10px;overflow:hidden;}
+  .demoLine{position:absolute;top:0;bottom:0;left:62%;width:4px;background:var(--gold);
+    box-shadow:0 0 10px var(--gold);}
+  .demoBill{position:absolute;top:12px;left:-90px;width:84px;height:40px;border-radius:6px;
+    background:var(--paper);color:var(--ink);font-weight:900;font-size:18px;line-height:40px;
+    animation:demoMove 2.6s linear infinite;}
+  .demoTap{position:absolute;left:62%;top:2px;transform:translateX(-50%);font-size:12px;
+    font-weight:900;color:var(--gold);animation:demoPulse 2.6s linear infinite;}
+  @keyframes demoMove{0%{left:-90px;}58%{left:calc(62% - 42px);}100%{left:calc(62% - 42px);opacity:0;}}
+  @keyframes demoPulse{0%,50%{opacity:0;}58%,85%{opacity:1;}100%{opacity:0;}}
+  .playBtn{margin-top:14px;padding:14px 38px;font-size:20px;font-weight:900;letter-spacing:2px;
+    border:none;border-radius:12px;background:linear-gradient(180deg,#3ddc84,#27ae60);color:#06280f;
+    box-shadow:0 4px 0 #145c33,0 8px 18px rgba(0,0,0,.45);cursor:pointer;}
+  .playBtn:active{transform:translateY(3px);}
+  .endStats{font-size:16px;line-height:1.6;color:#dfe5ff;}
+  .endStats b{color:#fff;}
+  #muteBtn{position:absolute;top:8px;right:8px;z-index:6;background:rgba(22,29,61,.85);color:#eef1ff;
+    border:1px solid #2b3565;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer;}
+  footer{margin-top:auto;text-align:center;padding:14px 6px 16px;font-size:13px;}
+  footer a{color:#aeb8e8;text-decoration:none;}
+  footer a b{color:#c9ceef;}
+  footer a:hover{color:var(--cyan);}
+  .followLine{margin-top:6px;font-size:13px;color:var(--gold);font-weight:700;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>💵 BILL BREAKER</h1>
+    <p>Tap each bill <b>the instant it crosses the gold BREAK line</b> — snap it into change!</p>
+  </header>
+
+  <div id="hud">
+    <div class="stat"><div class="lab">Banked</div><div class="val" id="bankVal">$0</div></div>
+    <div class="stat"><div class="lab">Goal</div><div class="val">$100</div></div>
+    <div class="stat"><div class="lab">Time</div><div class="val" id="timeVal">60</div></div>
+    <div class="stat"><div class="lab">Torn</div><div class="val" id="tornVal">0 / 3</div></div>
+  </div>
+  <div id="goalBar"><div id="goalFill"></div></div>
+
+  <div id="stage">
+    <canvas id="game" width="440" height="380"></canvas>
+    <button id="muteBtn" type="button" aria-label="Toggle sound">🔊</button>
+
+    <div class="overlay" id="startOverlay">
+      <h2>HOW TO PLAY</h2>
+      <div class="demoLane" aria-hidden="true">
+        <div class="demoLine"></div>
+        <div class="demoTap">TAP! 👆</div>
+        <div class="demoBill">$20</div>
+      </div>
+      <p>Bills slide across the screen. Hit <b>BREAK!</b> (or tap / Space)
+         the moment a bill is <b>right on the gold line</b>.</p>
+      <p>🎯 <b>Dead-on</b> = full value, snapped into change.<br>
+         🙂 <b>Close</b> = half value. ❌ <b>Too early / late, or missed</b> = torn bill.</p>
+      <p class="big">Bank $100 in 60 seconds to WIN.<br>3 torn bills = game over.</p>
+      <p>It starts easy… then the bills speed up. 👀</p>
+      <button class="playBtn" id="startBtn" type="button">▶ START</button>
+    </div>
+
+    <div class="overlay" id="winOverlay" hidden>
+      <h2>🏆 YOU WIN!</h2>
+      <p class="big">You banked $100 before the clock ran out!</p>
+      <p class="endStats" id="winStats"></p>
+      <button class="playBtn" id="winAgainBtn" type="button">↻ PLAY AGAIN</button>
+      <p class="followLine">Follow Work &amp; Money Los Angeles for more games &amp; money help!</p>
+    </div>
+
+    <div class="overlay" id="loseOverlay" hidden>
+      <h2>💸 GAME OVER</h2>
+      <p class="big" id="loseReason">Three bills torn.</p>
+      <p class="endStats" id="loseStats"></p>
+      <button class="playBtn" id="loseAgainBtn" type="button">↻ TRY AGAIN</button>
+      <p class="followLine">Follow Work &amp; Money Los Angeles for more games &amp; money help!</p>
+    </div>
+  </div>
+
+  <button id="tapBtn" type="button" disabled>✂️ BREAK!</button>
+
+  <footer>
+    <a href="https://www.facebook.com/workandmoneyla" target="_blank" rel="noopener"><b>From Work &amp; Money Los Angeles</b> — real jobs &amp; money help daily</a>
+    <div class="followLine">Follow Work &amp; Money Los Angeles</div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var W = 440, H = 380;
+  var LINE_X = Math.round(W * 0.62);          // BREAK line x
+  var PERFECT = 26, GOOD = 62;                // px windows around the line
+  var GOAL = 100, TIME_LIMIT = 60, MAX_TORN = 3;
+  var LANES = [86, 178, 270];                 // bill centre y per lane
+  var BILL_W = 96, BILL_H = 52;
+
+  var DENOMS = [
+    {v:1,  label:"CANDY",   color:"#b8e6c9"},
+    {v:5,  label:"COFFEE",  color:"#ffe1a8"},
+    {v:10, label:"LUNCH",   color:"#ffc4c4"},
+    {v:20, label:"GAS",     color:"#c9f2c0"},
+    {v:20, label:"PHONE",   color:"#c9f2c0"},
+    {v:10, label:"LIGHTS",  color:"#ffc4c4"},
+    {v:5,  label:"BUS",     color:"#ffe1a8"},
+    {v:50, label:"GROCERIES", color:"#d7c9f2"}
+  ];
+
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var bankVal = document.getElementById("bankVal");
+  var timeVal = document.getElementById("timeVal");
+  var tornVal = document.getElementById("tornVal");
+  var goalFill = document.getElementById("goalFill");
+  var tapBtn = document.getElementById("tapBtn");
+  var startOverlay = document.getElementById("startOverlay");
+  var winOverlay = document.getElementById("winOverlay");
+  var loseOverlay = document.getElementById("loseOverlay");
+  var winStats = document.getElementById("winStats");
+  var loseStats = document.getElementById("loseStats");
+  var loseReason = document.getElementById("loseReason");
+  var muteBtn = document.getElementById("muteBtn");
+
+  var S = null; // game state
+  function newState(){
+    return {
+      playing:false, over:false, won:false,
+      bank:0, torn:0, timeLeft:TIME_LIMIT,
+      bills:[], fx:[], spawnIn:0.7, elapsed:0,
+      perfects:0, goods:0, breaks:0, biggest:0,
+      speedBase:105, lastTs:0, flash:0, flashText:"", flashColor:"#fff"
+    };
+  }
+
+  /* ---------- pure judge (harness-tested) ---------- */
+  function judge(dx){ // dx = bill centre x - line x
+    var a = Math.abs(dx);
+    if (a <= PERFECT) return "perfect";
+    if (a <= GOOD) return "good";
+    return "torn";
+  }
+  function speedAt(elapsed, breaks){
+    var s = 105 + elapsed * 2.2 + breaks * 3.5;
+    return Math.min(s, 330);
+  }
+  function spawnGap(elapsed){
+    return Math.max(0.85, 1.55 - elapsed * 0.012);
+  }
+
+  /* ---------- audio (synthesized only) ---------- */
+  var AC = null, muted = false;
+  function ensureAudio(){
+    if (!AC){
+      try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; }
+    }
+    if (AC && AC.state === "suspended") AC.resume();
+  }
+  function tone(freq, t0, dur, type, gain){
+    if (!AC || muted) return;
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    var t = AC.currentTime + t0;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain || 0.18, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noiseBurst(dur){
+    if (!AC || muted) return;
+    var n = Math.floor(AC.sampleRate * dur);
+    var buf = AC.createBuffer(1, n, AC.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1 - i/n);
+    var src = AC.createBufferSource(); src.buffer = buf;
+    var f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 900;
+    var g = AC.createGain(); g.gain.value = 0.25;
+    src.connect(f); f.connect(g); g.connect(AC.destination);
+    src.start();
+  }
+  function sfx(kind){
+    ensureAudio(); if (!AC || muted) return;
+    if (kind === "perfect"){ tone(1318,0,0.12,"square",0.10); tone(1760,0.07,0.16,"square",0.10); tone(2637,0.14,0.22,"sine",0.14); }
+    else if (kind === "good"){ tone(660,0,0.10,"triangle",0.16); tone(880,0.06,0.12,"triangle",0.14); }
+    else if (kind === "torn"){ noiseBurst(0.28); tone(160,0,0.25,"sawtooth",0.10); }
+    else if (kind === "win"){ [523,659,784,1046,1318].forEach(function(f,i){ tone(f,i*0.11,0.24,"triangle",0.16); }); }
+    else if (kind === "lose"){ [392,330,262,196].forEach(function(f,i){ tone(f,i*0.14,0.26,"triangle",0.15); }); }
+  }
+
+  /* ---------- gameplay ---------- */
+  function pickDenom(){
+    var r = Math.random();
+    var pool;
+    if (S.elapsed < 12)      pool = [0,1,2,3,4,5,6];        // easy first seconds: no $50 yet
+    else if (r < 0.10)       return DENOMS[7];              // rare $50 later
+    else                     pool = [0,1,2,3,4,5,6];
+    return DENOMS[pool[Math.floor(Math.random()*pool.length)]];
+  }
+  function spawnBill(){
+    var lane = Math.floor(Math.random()*LANES.length);
+    // avoid stacking on a bill already near the start of the same lane
+    for (var i=0;i<S.bills.length;i++){
+      if (S.bills[i].lane === lane && S.bills[i].x < 130) { lane = (lane+1)%LANES.length; break; }
+    }
+    var d = pickDenom();
+    S.bills.push({ x:-BILL_W/2, lane:lane, v:d.v, label:d.label, color:d.color,
+                   speed: speedAt(S.elapsed, S.breaks) * (0.92 + Math.random()*0.16) });
+  }
+  function addFx(kind, x, y, text, color){
+    S.fx.push({kind:kind, x:x, y:y, text:text, color:color, t:0, life:0.85});
+  }
+  function endGame(won, reason){
+    S.playing = false; S.over = true; S.won = won;
+    tapBtn.disabled = true;
+    var stats = "Banked: <b>$" + S.bank + "</b> of $100<br>" +
+      "Bills broken: <b>" + S.breaks + "</b> (🎯 perfect " + S.perfects + ")<br>" +
+      "Biggest break: <b>$" + S.biggest + "</b> · Torn: <b>" + S.torn + "</b>";
+    if (won){ winStats.innerHTML = stats; winOverlay.hidden = false; sfx("win"); }
+    else { loseReason.textContent = reason; loseStats.innerHTML = stats; loseOverlay.hidden = false; sfx("lose"); }
+  }
+  function tornBill(bill, why){
+    S.torn++;
+    addFx("torn", Math.max(50, Math.min(W-50, bill.x)), LANES[bill.lane], "TORN! ❌", "#e74c3c");
+    sfx("torn");
+    if (S.torn >= MAX_TORN) endGame(false, "Three bills torn — the register wins this round.");
+  }
+  function doTap(){
+    if (!S || !S.playing) return;
+    ensureAudio();
+    if (!S.bills.length) return; // stray tap with no bill on screen: no penalty
+    // nearest bill to the line
+    var best = null, bestAbs = Infinity;
+    for (var i=0;i<S.bills.length;i++){
+      var a = Math.abs(S.bills[i].x - LINE_X);
+      if (a < bestAbs){ bestAbs = a; best = S.bills[i]; }
+    }
+    var verdict = judge(best.x - LINE_X);
+    var idx = S.bills.indexOf(best);
+    if (verdict === "torn"){
+      S.bills.splice(idx,1);
+      tornBill(best, "torn");
+      return;
+    }
+    var gained = verdict === "perfect" ? best.v : Math.floor(best.v/2);
+    if (verdict === "perfect") S.perfects++; else S.goods++;
+    S.breaks++;
+    S.bank += gained;
+    if (gained > S.biggest) S.biggest = gained;
+    addFx(verdict, best.x, LANES[best.lane],
+          (verdict === "perfect" ? "PERFECT! +" : "CRACKED +") + "$" + gained,
+          verdict === "perfect" ? "#2ecc71" : "#f5c542");
+    S.bills.splice(idx,1);
+    sfx(verdict);
+    if (S.bank >= GOAL) endGame(true);
+  }
+
+  function start(){
+    S = newState();
+    S.playing = true;
+    S.lastTs = 0;
+    startOverlay.hidden = true;
+    winOverlay.hidden = true;
+    loseOverlay.hidden = true;
+    tapBtn.disabled = false;
+    ensureAudio();
+    updateHUD();
+  }
+
+  function updateHUD(){
+    bankVal.textContent = "$" + S.bank;
+    timeVal.textContent = Math.ceil(S.timeLeft);
+    tornVal.textContent = S.torn + " / " + MAX_TORN;
+    goalFill.style.width = Math.min(100, S.bank) + "%";
+  }
+
+  function step(dt){
+    S.elapsed += dt;
+    S.timeLeft -= dt;
+    if (S.timeLeft <= 0){
+      S.timeLeft = 0;
+      if (S.bank >= GOAL) endGame(true);
+      else endGame(false, "Time's up — you banked $" + S.bank + " of $100.");
+      updateHUD();
+      return;
+    }
+    S.spawnIn -= dt;
+    if (S.spawnIn <= 0){ spawnBill(); S.spawnIn = spawnGap(S.elapsed); }
+    for (var i=S.bills.length-1;i>=0;i--){
+      var b = S.bills[i];
+      b.x += b.speed * dt;
+      if (b.x - BILL_W/2 > W){ // missed entirely
+        S.bills.splice(i,1);
+        tornBill(b, "missed");
+        if (!S.playing) break;
+      }
+    }
+    for (var j=S.fx.length-1;j>=0;j--){
+      S.fx[j].t += dt;
+      if (S.fx[j].t > S.fx[j].life) S.fx.splice(j,1);
+    }
+    updateHUD();
+  }
+
+  /* ---------- drawing ---------- */
+  function drawBill(b){
+    var x = b.x - BILL_W/2, y = LANES[b.lane] - BILL_H/2;
+    var near = Math.abs(b.x - LINE_X) <= PERFECT;
+    ctx.save();
+    ctx.shadowColor = near ? "#f5c542" : "rgba(0,0,0,.4)";
+    ctx.shadowBlur = near ? 18 : 6;
+    ctx.fillStyle = b.color;
+    ctx.strokeStyle = "#5a6e4e"; ctx.lineWidth = 2;
+    roundRect(x, y, BILL_W, BILL_H, 7); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#20301f";
+    ctx.font = "900 24px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("$" + b.v, b.x, LANES[b.lane] - 7);
+    ctx.font = "700 10px system-ui, sans-serif";
+    ctx.fillText(b.label, b.x, LANES[b.lane] + 14);
+    ctx.beginPath(); ctx.arc(b.x, LANES[b.lane] - 7, 15, 0, Math.PI*2);
+    ctx.strokeStyle = "rgba(32,48,31,.35)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // lanes
+    for (var i=0;i<LANES.length;i++){
+      ctx.fillStyle = i%2 ? "rgba(255,255,255,.025)" : "rgba(255,255,255,.05)";
+      ctx.fillRect(0, LANES[i]-46, W, 92);
+    }
+    // BREAK line + zones
+    ctx.fillStyle = "rgba(46,204,113,.13)";
+    ctx.fillRect(LINE_X-PERFECT, 0, PERFECT*2, H);
+    ctx.fillStyle = "rgba(245,197,66,.10)";
+    ctx.fillRect(LINE_X-GOOD, 0, (GOOD-PERFECT), H);
+    ctx.fillRect(LINE_X+PERFECT, 0, (GOOD-PERFECT), H);
+    ctx.fillStyle = "#f5c542";
+    ctx.fillRect(LINE_X-2, 0, 4, H);
+    ctx.font = "900 13px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("✂ BREAK", LINE_X, 20);
+    ctx.font = "700 10px system-ui, sans-serif"; ctx.fillStyle = "#aeb8e8";
+    ctx.fillText("tap when a bill", LINE_X, H-26);
+    ctx.fillText("is on the line", LINE_X, H-12);
+    if (S){
+      for (var k=0;k<S.bills.length;k++) drawBill(S.bills[k]);
+      // fx
+      for (var m=0;m<S.fx.length;m++){
+        var f = S.fx[m], p = f.t / f.life;
+        ctx.save();
+        ctx.globalAlpha = 1 - p;
+        ctx.font = "900 20px system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = f.color;
+        if (f.kind === "perfect"){
+          ctx.fillText("🪙 " + f.text + " 🪙", f.x, f.y - 34 - p*26);
+        } else {
+          ctx.fillText(f.text, f.x, f.y - 34 - p*26);
+        }
+        ctx.restore();
+      }
+      if (!S.playing && !S.over){
+        ctx.font = "700 15px system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "#8f9bd6";
+        ctx.fillText("Bills will slide in from the left →", W/2, H/2);
+      }
+    }
+  }
+  function loop(ts){
+    if (S && S.playing){
+      if (!S.lastTs) S.lastTs = ts;
+      var dt = Math.min(0.05, (ts - S.lastTs)/1000);
+      S.lastTs = ts;
+      step(dt);
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- controls ---------- */
+  document.getElementById("startBtn").addEventListener("click", start);
+  document.getElementById("winAgainBtn").addEventListener("click", start);
+  document.getElementById("loseAgainBtn").addEventListener("click", start);
+  tapBtn.addEventListener("click", function(e){ e.preventDefault(); doTap(); });
+  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); doTap(); });
+  document.addEventListener("keydown", function(e){
+    if (e.code === "Space"){ e.preventDefault(); doTap(); }
+  });
+  muteBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    muted = !muted;
+    muteBtn.textContent = muted ? "🔇" : "🔊";
+  });
+  document.addEventListener("visibilitychange", function(){ if (S) S.lastTs = 0; });
+
+  S = newState();
+  updateHUD();
+  requestAnimationFrame(loop);
+
+  /* test / harness API */
+  window.BillBreaker = {
+    judge: judge, speedAt: speedAt, spawnGap: spawnGap,
+    GOAL: GOAL, TIME_LIMIT: TIME_LIMIT, MAX_TORN: MAX_TORN,
+    PERFECT: PERFECT, GOOD: GOOD, LINE_X: LINE_X,
+    start: start, tap: doTap,
+    getState: function(){ return S; },
+    spawnBill: spawnBill,
+    step: step
+  };
+})();
+</script>
+<script>
+  /* WAM play counters (Abacus, keyless) - fire-and-forget; the game plays
+     identically if the counter service is unreachable. Each key fires at
+     most once per page load. No visible UI. */
+  (function () {
+    var NS = "https://abacus.jasoncameron.dev/hit/wam-games/";
+    var fired = {};
+    function hit(key) {
+      if (fired[key]) return;
+      fired[key] = true;
+      try {
+        fetch(NS + key, { mode: "no-cors", keepalive: true }).catch(function () {});
+      } catch (e) { /* counter is optional; never break the game */ }
+    }
+    hit("bill-breaker-open");
+    (function () {
+      var el = document.getElementById("startBtn");
+      if (el) el.addEventListener("click", function () { hit("bill-breaker-play"); });
+    })();
+    (function () {
+      var el = document.getElementById("game");
+      if (el) el.addEventListener("pointerdown", function () { hit("bill-breaker-play"); });
+    })();
+    (function () {
+      var el = document.getElementById("winOverlay");
+      if (el && window.MutationObserver) {
+        var obs = new MutationObserver(function () {
+          if (!el.hidden) hit("bill-breaker-finish");
+        });
+        obs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+      }
+    })();
+    (function () {
+      var el = document.getElementById("loseOverlay");
+      if (el && window.MutationObserver) {
+        var obs = new MutationObserver(function () {
+          if (!el.hidden) hit("bill-breaker-finish");
+        });
+        obs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+      }
+    })();
+  })();
+</script>
+</body>
+</html>
