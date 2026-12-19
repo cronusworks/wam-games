@@ -39,21 +39,21 @@
     align-items:center;justify-content:flex-start;overflow-y:auto;text-align:center;padding:14px 18px;z-index:5;}
   .ovInner{margin:auto;display:flex;flex-direction:column;align-items:center;width:100%;}
   .overlay[hidden]{display:none;}
-  .overlay h2{margin:0 0 6px;font-size:26px;color:var(--gold);letter-spacing:1px;}
-  .overlay p{margin:4px 0;font-size:15px;line-height:1.45;color:#dfe5ff;max-width:340px;}
-  .overlay .big{font-size:19px;font-weight:800;color:#fff;}
-  .demoLane{position:relative;flex:0 0 auto;width:100%;max-width:340px;height:64px;min-height:64px;margin:12px 0 4px;
+  .overlay h2{margin:0 0 4px;font-size:22px;color:var(--gold);letter-spacing:1px;}
+  .overlay p{margin:3px 0;font-size:14px;line-height:1.35;color:#dfe5ff;max-width:340px;}
+  .overlay .big{font-size:17px;font-weight:800;color:#fff;}
+  .demoLane{position:relative;flex:0 0 auto;width:100%;max-width:340px;height:56px;min-height:56px;margin:8px 0 2px;
     background:#131a3a;border:1px dashed #3a467c;border-radius:10px;overflow:hidden;}
   .demoLine{position:absolute;top:0;bottom:0;left:62%;width:4px;background:var(--gold);
     box-shadow:0 0 10px var(--gold);}
-  .demoBill{position:absolute;top:12px;left:-90px;width:84px;height:40px;border-radius:6px;
+  .demoBill{position:absolute;top:8px;left:-90px;width:84px;height:40px;border-radius:6px;
     background:var(--paper);color:var(--ink);font-weight:900;font-size:18px;line-height:40px;
     animation:demoMove 2.6s linear infinite;}
   .demoTap{position:absolute;left:62%;top:2px;transform:translateX(-50%);font-size:12px;
     font-weight:900;color:var(--gold);animation:demoPulse 2.6s linear infinite;}
   @keyframes demoMove{0%{left:-90px;}58%{left:calc(62% - 42px);}100%{left:calc(62% - 42px);opacity:0;}}
   @keyframes demoPulse{0%,50%{opacity:0;}58%,85%{opacity:1;}100%{opacity:0;}}
-  .playBtn{margin-top:14px;padding:14px 38px;font-size:20px;font-weight:900;letter-spacing:2px;
+  .playBtn{margin-top:10px;padding:12px 34px;font-size:19px;font-weight:900;letter-spacing:2px;
     border:none;border-radius:12px;background:linear-gradient(180deg,#3ddc84,#27ae60);color:#06280f;
     box-shadow:0 4px 0 #145c33,0 8px 18px rgba(0,0,0,.45);cursor:pointer;}
   .playBtn:active{transform:translateY(3px);}
