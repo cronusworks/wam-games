@@ -6,8 +6,10 @@
 
 - [Orb Smash 3D](https://cronusworks.github.io/wam-games/orb-smash-3d/): A 3D runner. Steer an orb and smash through walls whose strength is no greater than your power; every smash makes you stronger. A mega wall waits every 500 meters.
 - [Ball Multiplier — Beat 501](https://cronusworks.github.io/wam-games/ball-multiplier/): Aim and fire balls through glowing multiplier gates (×2, ×3, ×5, ×10), then bank them. Bank 501 balls in 10 shots.
+- [Bill Breaker](https://cronusworks.github.io/wam-games/bill-breaker/): A tap-timing arcade game. Tap each bill the instant it crosses the BREAK line to snap it into change. Bank $100 in 60 seconds to win — 3 torn bills and you're done.
 - [Jelly Pop Cascade](https://cronusworks.github.io/wam-games/jelly-pop-cascade/): Squeeze the crushers to pop jelly balls inside the diamond. Each pop spawns 2 more — cascade to 300 balls in 60 seconds.
 - [Weapon Duel](https://cronusworks.github.io/wam-games/weapon-duel/): Sword vs. dagger in a dash-duel arena. Every hit makes the winner stronger. Best of 3 rounds takes the duel.
+
 - [Fibonacci Dish](https://cronusworks.github.io/wam-games/fibonacci-dish/): Drop a ball so it threads the moving gold point. Every thread multiplies the swarm in Fibonacci sequence — 1, 1, 2, 3, 5, 8, 13… Reach 250 in 15 drops.
 - [Wave Rider — Beat 2,000m](https://cronusworks.github.io/wam-games/wave-rider/): A one-button wave rider: hold to climb, release to dive, thread the neon tunnel and dodge the spikes. Beat 2,000 metres.
 
