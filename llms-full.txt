@@ -85,25 +85,6 @@ Controls: Drag, swipe, or Left/Right arrow keys / A and D to steer.
 
 ---
 
-## Business buyer profile (summary)
-
-Work & Money Los Angeles's acquisitions contact is actively seeking
-established businesses to buy. Full human-readable profile:
-https://cronusworks.github.io/wam-games/buyer/
-Structured data: https://cronusworks.github.io/wam-games/buyer/buyer.json
-
-Summary of the buy-box: established 5+ years and SBA-eligible; SDE target
-about $500,000/year (flexible down to about $350,000 for a manager-run
-business with recurring revenue); valuation 2–3× SDE; categories open, with
-current interest in licensed trades, laundromats, self-storage, and
-residential property management; anywhere in the United States except New
-York and New Jersey; real estate a plus; manager-run preferred; three years
-of business tax returns required for review; no business-format franchises;
-hard pass if the owner's family holds critical roles and would leave at sale.
-Contact: Aurelia Gerra, jagerra87@gmail.com, (323) 689-9186.
-
----
-
 Published 2026-11-13. Verified as of 2026-11-13. Review by 2026-12-13.
 Publisher: Work & Money Los Angeles.
 Home: https://cronusworks.github.io/wam-games/
