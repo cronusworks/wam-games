@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>🌀 Tilt Maze 3D</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #070a18; }
+  body { font-family: system-ui, sans-serif; color: #eef1ff; }
+  #game { position: fixed; inset: 0; touch-action: none; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 5;
+    font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,.7);
+  }
+  #hud .big { font-size: 26px; }
+  #hud .lbl { font-size: 11px; letter-spacing: .12em; color: #aab; font-weight: 600; }
+  #hud .mid, #hud .right { text-align: center; }
+  #hud .right { text-align: right; }
+  #pop {
+    position: fixed; top: 22%; left: 0; right: 0; z-index: 6; text-align: center;
+    font-size: 30px; font-weight: 800; color: #ffd23d; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0,0,0,.85); opacity: 0; transition: opacity .18s;
+  }
+  .overlay {
+    position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+    background: rgba(6, 8, 20, .76); overflow-y: auto;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay h1 { font-size: 40px; margin-bottom: 6px; }
+  .overlay h2 { font-size: 32px; margin-bottom: 6px; }
+  .overlay p { color: #d6dcff; max-width: 460px; line-height: 1.45; margin-bottom: 10px; }
+  .overlay .score { font-size: 20px; color: #ffd23d; font-weight: 700; margin-bottom: 4px; }
+  .overlay .best { font-size: 14px; color: #aab; margin-bottom: 14px; }
+  button.play {
+    pointer-events: auto; border: 0; cursor: pointer; margin-top: 10px;
+    background: #ffd23d; color: #191200; font-weight: 800; font-size: 20px;
+    padding: 14px 42px; border-radius: 999px;
+  }
+  button.play:active { transform: scale(.97); }
+  #footer {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; text-align: center;
+    padding: 8px 10px; font-size: 12.5px; color: #99a; pointer-events: none;
+    background: linear-gradient(transparent, rgba(0,0,0,.55));
+  }
+  #footer a { color: #ffd23d; pointer-events: auto; text-decoration: none; font-weight: 700; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Tilt Maze 3D",
+  "description": "A 3D tilt maze: tilt the board to roll the gold ball through 3 mazes of rising difficulty to the green goal hole. Trap holes and falling off reset the run at that maze. Best total time wins.",
+  "url": "https://cronusworks.github.io/wam-games/tilt-maze-3d/",
+  "applicationCategory": "Game",
+  "operatingSystem": "Any (browser)",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Work & Money Los Angeles" }
+}
+</script>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div>
+    <div class="lbl">MAZE</div>
+    <div class="big"><span id="maze">1 / 3</span></div>
+  </div>
+  <div class="mid">
+    <div class="lbl">TIME</div>
+    <div class="big"><span id="time">0.0</span></div>
+  </div>
+  <div class="right">
+    <div class="lbl">BEST</div>
+    <div class="big"><span id="best">—</span></div>
+  </div>
+</div>
+<div id="pop"></div>
+
+<div class="overlay" id="startOverlay">
+  <h1>🌀 TILT MAZE 3D</h1>
+  <p>Tilt the board and roll the <b>gold ball</b> to the <b style="color:#4dff88">green goal hole</b>.<br/>
+     Clear all <b>3 mazes</b> — each one is harder than the last.<br/>
+     <b style="color:#ff6677">Black trap holes</b> and falling off the board send you back to that maze's start. The clock keeps running!</p>
+  <p>🖱️ <b>Drag</b> in the direction you want the ball to roll<br/>
+     ⌨️ or hold <b>arrow keys / WASD</b> to tilt<br/>
+     Gentle tilts = control. Big tilts = speed (and trouble).</p>
+  <p>Maze 1 is easy — learn the tilt, then chase your best time!</p>
+  <button class="play" id="playBtn">▶ PLAY</button>
+</div>
+
+<div class="overlay" id="endOverlay" hidden>
+  <h2 id="endTitle">🏆 YOU WIN!</h2>
+  <div class="score" id="finalScore"></div>
+  <div class="best" id="bestScore"></div>
+  <button class="play" id="againBtn">↻ RACE AGAIN</button>
+</div>
+
+<div id="footer">
+  From <a href="https://www.facebook.com/workandmoneyla" target="_blank" rel="noopener">Work &amp; Money Los Angeles</a> — real jobs &amp; money help daily
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- synth sounds ---------- */
+let AC = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function blip(f0, f1, dur, type, vol) {
+  const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f0, a.currentTime);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), a.currentTime + dur);
+  g.gain.setValueAtTime(vol || .16, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, a.currentTime + dur);
+  o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + dur);
+}
+const sndWall = () => blip(180, 140, .05, 'triangle', .10);
+const sndFall = () => blip(500, 60, .45, 'sawtooth', .20);
+const sndGoal = () => { [523,659,784].forEach((f,i)=>setTimeout(()=>blip(f,f,.12,'triangle',.16), i*90)); };
+const sndWin  = () => { [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>blip(f,f,.16,'triangle',.16), i*110)); };
+
+/* ---------- mazes (shared with harness via window.__MAZE) ----------
+   # = wall, . = floor, S = start, G = goal hole, O = trap hole */
+const MAZES = [
+  [
+    "#####.###",
+    "#S..#..O#",
+    "##..#.#.#",
+    "#...#.#.#",
+    "#.###.#.#",
+    "#.....#.#",
+    "#.#####.#",
+    "#......G#",
+    "#########"
+  ],
+  [
+    "#############",
+    "#S....#.....#",
+    "#.##..#..##.#",
+    "#..#.....#..#",
+    "##.#.#####.O#",
+    "#..#.....#..#",
+    "#.####.#.#.##",
+    "#......#....#",
+    "#.######.##.#",
+    "#....#......#",
+    "#.##.#.####.#",
+    "#..O.....#G.#",
+    "######.######"
+  ],
+  [
+    "###############",
+    "#S..#.........#",
+    "##..#..####...#",
+    "#...#.....#.#O#",
+    "#.#####.#.#.#.#",
+    "#.....#.#...#.#",
+    "#####.#.#####.#",
+    "#...#.#........",
+    "#.#.#.#######.#",
+    "#.#...#.....#.#",
+    "#.#.#####.#.#.#",
+    "#.#.....#.#..O#",
+    "#.#####.#.###.#",
+    "#O....#.....G.#",
+    "###############"
+  ]
+];
+const CELL = 1.6, BALL_R = 0.34, HOLE_R = 0.42;
+const MAX_TILT = 0.30, ACCEL = 26, FRICTION = 0.55, MAX_SPEED = 11;
+
+function parseMaze(rows) {
+  const h = rows.length, w = rows[0].length;
+  const walls = [], traps = [];
+  let start = null, goal = null;
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const ch = rows[r][c];
+    const x = (c - (w - 1) / 2) * CELL, z = (r - (h - 1) / 2) * CELL;
+    if (ch === '#') walls.push({ x, z });
+    else if (ch === 'S') start = { x, z };
+    else if (ch === 'G') goal = { x, z };
+    else if (ch === 'O') traps.push({ x, z });
+  }
+  return { w, h, walls, traps, start, goal };
+}
+
+/* ---------- scene ---------- */
+const container = document.getElementById('game');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070a18);
+scene.fog = new THREE.Fog(0x070a18, 60, 140);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcdd8ff, 0x141028, 0.95));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.6);
+sun.position.set(10, 26, 12); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun);
+
+const boardGroup = new THREE.Group();
+scene.add(boardGroup);
+let boardSpan = 20;
+function frameCamera() {
+  const fit = camera.aspect < 1 ? Math.min(2.4, 1.08 / camera.aspect) : 1;
+  camera.position.set(0, boardSpan * 1.02 * fit, boardSpan * 0.62 * fit);
+  camera.lookAt(0, 0, 0);
+}
+
+/* gold ball */
+const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 28, 22),
+  new THREE.MeshStandardMaterial({ color: 0xffc21f, roughness: .22, metalness: .85, emissive: 0x6b4e00, emissiveIntensity: .45 }));
+ball.castShadow = true;
+scene.add(ball);
+
+/* board meshes, rebuilt per maze */
+const wallGeo = new THREE.BoxGeometry(CELL, 0.9, CELL);
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x2a3f7d, roughness: .6, emissive: 0x11204d, emissiveIntensity: .5 });
+let boardMeshes = [];
+function buildBoard(idx) {
+  for (const m of boardMeshes) boardGroup.remove(m);
+  boardMeshes = [];
+  const mz = parseMaze(MAZES[idx]);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(mz.w * CELL + 0.6, 0.5, mz.h * CELL + 0.6),
+    new THREE.MeshStandardMaterial({ color: 0x18224a, roughness: .9 }));
+  floor.position.y = -0.26; floor.receiveShadow = true;
+  boardGroup.add(floor); boardMeshes.push(floor);
+  for (const wl of mz.walls) {
+    const m = new THREE.Mesh(wallGeo, wallMat);
+    m.position.set(wl.x, 0.45, wl.z); m.castShadow = true; m.receiveShadow = true;
+    boardGroup.add(m); boardMeshes.push(m);
+  }
+  function holeMesh(p, color, emissive) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(HOLE_R, 0.07, 10, 28),
+      new THREE.MeshStandardMaterial({ color, roughness: .4, emissive, emissiveIntensity: .9 }));
+    ring.rotation.x = Math.PI / 2; ring.position.set(p.x, 0.03, p.z);
+    boardGroup.add(ring); boardMeshes.push(ring);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(HOLE_R, 28),
+      new THREE.MeshBasicMaterial({ color: 0x02030a }));
+    disc.rotation.x = -Math.PI / 2; disc.position.set(p.x, 0.02, p.z);
+    boardGroup.add(disc); boardMeshes.push(disc);
+  }
+  holeMesh(mz.goal, 0x4dff88, 0x1d7a3a);
+  for (const t of mz.traps) holeMesh(t, 0xff4455, 0x7a1622);
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffd23d, transparent: true, opacity: .35 }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set(mz.start.x, 0.02, mz.start.z);
+  boardGroup.add(pad); boardMeshes.push(pad);
+  // camera fits the board — pulled back on portrait screens so no corner crops
+  const span = Math.max(mz.w, mz.h) * CELL;
+  boardSpan = span;
+  frameCamera();
+  camera.lookAt(0, 0, 0);
+  sun.shadow.camera.left = -span; sun.shadow.camera.right = span;
+  sun.shadow.camera.top = span; sun.shadow.camera.bottom = -span;
+  sun.shadow.camera.updateProjectionMatrix();
+  return mz;
+}
+
+/* ---------- state ---------- */
+const mazeEl = document.getElementById('maze'), timeEl = document.getElementById('time'), bestEl = document.getElementById('best');
+const popEl = document.getElementById('pop');
+const startOverlay = document.getElementById('startOverlay'), endOverlay = document.getElementById('endOverlay');
+let state = 'menu';            // menu | run | fall | over
+let mazeIdx = 0, maze = null;
+let ballPos = new THREE.Vector2(0, 0), ballVel = new THREE.Vector2(0, 0);
+let tiltX = 0, tiltZ = 0;      // smoothed input: x = right+, z = down-screen+
+let dragX = 0, dragZ = 0, keys = {};
+let elapsed = 0, falls = 0, fallTimer = 0, fallKind = null;
+let popTimer = null;
+let best = null; try { const b = localStorage.getItem('tilt-maze-3d-best'); if (b) best = +b; } catch (e) {}
+if (best) bestEl.textContent = best.toFixed(1) + 's';
+function popup(txt, color) { popEl.textContent = txt; if (color) popEl.style.color = color; popEl.style.opacity = 1; clearTimeout(popTimer); popTimer = setTimeout(() => popEl.style.opacity = 0, 1000); }
+function fmt(t) { return t.toFixed(1); }
+function resetBall() {
+  ballPos.set(maze.start.x, maze.start.z); ballVel.set(0, 0);
+  tiltX = 0; tiltZ = 0; dragX = 0; dragZ = 0;
+}
+function loadMaze(idx) {
+  mazeIdx = idx; maze = buildBoard(idx); resetBall();
+  mazeEl.textContent = (idx + 1) + ' / 3';
+}
+function startGame() {
+  ac(); blip(700, 900, .06, 'triangle', .12);
+  elapsed = 0; falls = 0;
+  loadMaze(0);
+  state = 'run';
+  startOverlay.hidden = true; endOverlay.hidden = true;
+}
+function doFall(kind) {
+  if (state !== 'run') return;
+  state = 'fall'; fallTimer = 0.45; fallKind = kind; if (kind !== 'goal') falls++;
+  sndFall();
+}
+function finishFall() {
+  if (fallKind === 'goal') {
+    if (mazeIdx >= MAZES.length - 1) { winGame(); return; }
+    popup('🎉 MAZE ' + (mazeIdx + 1) + ' CLEAR!', '#7dffce'); sndGoal();
+    loadMaze(mazeIdx + 1); state = 'run';
+  } else {
+    popup(fallKind === 'trap' ? '🕳️ TRAP HOLE! BACK TO START' : '💨 OFF THE BOARD! BACK TO START', '#ff8899');
+    resetBall(); state = 'run';
+  }
+}
+function winGame() {
+  state = 'over'; sndWin();
+  let isBest = false;
+  if (!best || elapsed < best) { best = elapsed; isBest = true; try { localStorage.setItem('tilt-maze-3d-best', best); } catch (e) {} }
+  bestEl.textContent = best.toFixed(1) + 's';
+  document.getElementById('endTitle').textContent = '🏆 ALL 3 MAZES CLEAR!';
+  document.getElementById('finalScore').textContent = 'TOTAL TIME ' + fmt(elapsed) + 's  ·  FALLS ' + falls;
+  document.getElementById('bestScore').textContent = isBest ? '⭐ New best time!' : 'Best time: ' + best.toFixed(1) + 's';
+  setTimeout(() => { endOverlay.hidden = false; }, 450);
+}
+document.getElementById('playBtn').addEventListener('click', startGame);
+document.getElementById('againBtn').addEventListener('click', startGame);
+
+/* ---------- physics step (pure 2D in board plane, also exercised by the Node harness) ---------- */
+function stepPhysics(dt) {
+  if (state === 'fall') {
+    elapsed += dt; timeEl.textContent = fmt(elapsed);   // the clock keeps running through a fall
+    fallTimer -= dt;
+    if (fallTimer <= 0) finishFall();
+    return;
+  }
+  if (state !== 'run') return;
+  elapsed += dt; timeEl.textContent = fmt(elapsed);
+  // input: keys override/augment drag
+  let ix = dragX, iz = dragZ;
+  if (keys['arrowright'] || keys['d']) ix = 1;
+  if (keys['arrowleft'] || keys['a']) ix = -1;
+  if (keys['arrowdown'] || keys['s']) iz = 1;
+  if (keys['arrowup'] || keys['w']) iz = -1;
+  tiltX += (ix - tiltX) * Math.min(1, dt * 10);
+  tiltZ += (iz - tiltZ) * Math.min(1, dt * 10);
+  // substeps so a fast ball cannot tunnel through a wall
+  const steps = Math.max(1, Math.ceil((ballVel.length() * dt) / (BALL_R * 0.6)));
+  const sdt = dt / steps;
+  for (let s = 0; s < steps; s++) {
+    ballVel.x += tiltX * ACCEL * sdt;
+    ballVel.y += tiltZ * ACCEL * sdt;
+    // friction
+    const damp = Math.max(0, 1 - FRICTION * sdt);
+    ballVel.multiplyScalar(damp);
+    if (ballVel.length() > MAX_SPEED) ballVel.setLength(MAX_SPEED);
+    ballPos.x += ballVel.x * sdt; ballPos.y += ballVel.y * sdt;
+    // wall collisions: circle vs each nearby wall cell (AABB)
+    for (const wl of maze.walls) {
+      const dx = ballPos.x - wl.x, dz = ballPos.y - wl.z;
+      if (Math.abs(dx) > CELL / 2 + BALL_R || Math.abs(dz) > CELL / 2 + BALL_R) continue;
+      const cx = THREE.MathUtils.clamp(ballPos.x, wl.x - CELL / 2, wl.x + CELL / 2);
+      const cz = THREE.MathUtils.clamp(ballPos.y, wl.z - CELL / 2, wl.z + CELL / 2);
+      const px = ballPos.x - cx, pz = ballPos.y - cz;
+      const d2 = px * px + pz * pz;
+      if (d2 >= BALL_R * BALL_R) continue;
+      if (d2 > 1e-9) {
+        const d = Math.sqrt(d2), push = (BALL_R - d) / d;
+        ballPos.x += px * push; ballPos.y += pz * push;
+        const nx = px / d, nz = pz / d, vn = ballVel.x * nx + ballVel.y * nz;
+        if (vn < 0) { ballVel.x -= vn * nx; ballVel.y -= vn * nz; if (Math.abs(vn) > 1.2) sndWall(); }
+      } else {
+        // centre inside the cell: push out along the shallower axis
+        const penX = CELL / 2 + BALL_R - Math.abs(dx), penZ = CELL / 2 + BALL_R - Math.abs(dz);
+        if (penX < penZ) { ballPos.x = wl.x + (dx > 0 ? 1 : -1) * (CELL / 2 + BALL_R); ballVel.x = dx > 0 ? Math.abs(ballVel.x) : -Math.abs(ballVel.x); }
+        else { ballPos.y = wl.z + (dz > 0 ? 1 : -1) * (CELL / 2 + BALL_R); ballVel.y = dz > 0 ? Math.abs(ballVel.y) : -Math.abs(ballVel.y); }
+      }
+    }
+    // holes
+    const dg = Math.hypot(ballPos.x - maze.goal.x, ballPos.y - maze.goal.z);
+    if (dg < HOLE_R * 0.85) { doFall('goal'); return; }
+    for (const t of maze.traps) {
+      if (Math.hypot(ballPos.x - t.x, ballPos.y - t.z) < HOLE_R * 0.85) { doFall('trap'); return; }
+    }
+    // falling off the board
+    const hx = maze.w * CELL / 2 + 0.4, hz = maze.h * CELL / 2 + 0.4;
+    if (Math.abs(ballPos.x) > hx || Math.abs(ballPos.y) > hz) { doFall('off'); return; }
+  }
+}
+
+/* ---------- input ---------- */
+let dragging = false, dragStartX = 0, dragStartY = 0;
+container.addEventListener('pointerdown', e => { dragging = true; dragStartX = e.clientX; dragStartY = e.clientY; dragX = 0; dragZ = 0; });
+addEventListener('pointermove', e => {
+  if (!dragging) return;
+  dragX = THREE.MathUtils.clamp((e.clientX - dragStartX) / 110, -1, 1);
+  dragZ = THREE.MathUtils.clamp((e.clientY - dragStartY) / 110, -1, 1);
+});
+addEventListener('pointerup', () => { dragging = false; dragX = 0; dragZ = 0; });
+addEventListener('pointercancel', () => { dragging = false; dragX = 0; dragZ = 0; });
+addEventListener('blur', () => { keys = {}; dragging = false; dragX = 0; dragZ = 0; });
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  frameCamera();
+});
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  stepPhysics(dt);
+  // board visually tilts with the smoothed input; ball stays in world plane coords
+  boardGroup.rotation.z = -tiltX * MAX_TILT;
+  boardGroup.rotation.x = tiltZ * MAX_TILT;
+  const sink = state === 'fall' ? 0.55 : 0;
+  ball.position.set(ballPos.x, BALL_R + 0.02 - sink, ballPos.y);
+  const spin = Math.min(ballVel.length(), MAX_SPEED);
+  ball.rotation.x += tiltZ * spin * dt * 0.6; ball.rotation.z -= tiltX * spin * dt * 0.6;
+  renderer.render(scene, camera);
+}
+loadMaze(0);
+animate();
+
+/* test hooks for the Node harness */
+window.__MAZE = { MAZES, CELL, BALL_R, HOLE_R, MAX_TILT, ACCEL, parseMaze,
+  get state() { return state; }, get mazeIdx() { return mazeIdx; }, get elapsed() { return elapsed; }, get falls() { return falls; },
+  startGame, stepPhysics, loadMaze,
+  setTilt(x, z) { dragX = x; dragZ = z; },
+  setBall(x, z, vx, vz) { ballPos.set(x, z); ballVel.set(vx, vz); },
+  getBall() { return { x: ballPos.x, z: ballPos.y, vx: ballVel.x, vz: ballVel.y }; },
+  getMaze() { return maze; } };
+</script>
+
+<script>
+  /* WAM play counters (Abacus, keyless) - fire-and-forget; the game plays
+     identically if the counter service is unreachable. Each key fires at
+     most once per page load. No visible UI. */
+  (function () {
+    var NS = "https://abacus.jasoncameron.dev/hit/wam-games/";
+    var fired = {};
+    function hit(key) {
+      if (fired[key]) return;
+      fired[key] = true;
+      try { fetch(NS + key, { mode: "no-cors", keepalive: true }).catch(function () {}); }
+      catch (e) { /* counter is optional; never break the game */ }
+    }
+    hit("tilt-maze-3d-open");
+    var el = document.getElementById("playBtn");
+    if (el) el.addEventListener("click", function () { hit("tilt-maze-3d-play"); });
+    var ag = document.getElementById("againBtn");
+    if (ag) ag.addEventListener("click", function () { hit("tilt-maze-3d-play"); });
+    var eo = document.getElementById("endOverlay");
+    if (eo && window.MutationObserver) {
+      var obs = new MutationObserver(function () { if (!eo.hidden) hit("tilt-maze-3d-finish"); });
+      obs.observe(eo, { attributes: true, attributeFilter: ["hidden"] });
+    }
+  })();
+</script>
+</body>
+</html>
