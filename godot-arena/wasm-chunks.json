@@ -1,0 +1,29 @@
+{
+ "total_bytes": 32012415,
+ "chunk_raw_bytes": 1400000,
+ "chunks": [
+  "chunk-00.b64",
+  "chunk-01.b64",
+  "chunk-02.b64",
+  "chunk-03.b64",
+  "chunk-04.b64",
+  "chunk-05.b64",
+  "chunk-06.b64",
+  "chunk-07.b64",
+  "chunk-08.b64",
+  "chunk-09.b64",
+  "chunk-10.b64",
+  "chunk-11.b64",
+  "chunk-12.b64",
+  "chunk-13.b64",
+  "chunk-14.b64",
+  "chunk-15.b64",
+  "chunk-16.b64",
+  "chunk-17.b64",
+  "chunk-18.b64",
+  "chunk-19.b64",
+  "chunk-20.b64",
+  "chunk-21.b64",
+  "chunk-22.b64"
+ ]
+}
